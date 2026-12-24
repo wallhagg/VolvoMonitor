@@ -131,8 +131,8 @@ extension CoreTests {
   var sent = [String]()
   var times = [ContinuousClock.Instant]()
   init(_ replies: [String]) { self.replies = replies }
-  func exchange(_ request: Request) async throws -> String {
-    sent.append(request.text)
+  func exchange(_ transmission: Transmission) async throws -> String {
+    sent.append(String(decoding: transmission.bytes.dropLast(), as: UTF8.self))
     times.append(.now)
     guard !replies.isEmpty else { throw LinkError.lost }
     return replies.removeFirst()
@@ -145,10 +145,8 @@ extension CoreTests {
         "7E8 06 41 00 00 18 00 00", "7E8 04 41 0C 0F A0",
       ])
     let channel = Channel(adapter)
-    try await channel.initialize()
-    let page = try Request.pid(0)
-    let capabilities = try await channel.send(page)
-    var q = try PollQueue(supported: OBD.supported(OBD.payload(capabilities, for: page), base: 0))
+    let capabilities = try await channel.initialize()
+    var q = try PollQueue(supported: capabilities)
     let id = try XCTUnwrap(q.pop(now: Date(), periods: [:]))
     let rpm = try Request.pid(id)
     let response = try await channel.send(rpm)

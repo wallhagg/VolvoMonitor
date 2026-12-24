@@ -317,7 +317,6 @@ import Network
       do {
         try await transport.open(p, endpoint: endpoint)
         let channel = Channel(transport)
-        try await channel.initialize()
         try await poll(channel)
         return
       } catch {
@@ -347,14 +346,8 @@ import Network
     }
   }
   private func poll(_ channel: Channel) async throws {
-    var supported = Set<Int>()
-    for base in Request.pages {
-      if base != 0 && !supported.contains(base) { break }
-      let r = try Request.pid(base)
-      let data = try await channel.send(r)
-      try Task.checkCancellation()
-      supported.formUnion(try OBD.supported(OBD.payload(data, for: r), base: base))
-    }
+    let supported = try await channel.initialize()
+    try Task.checkCancellation()
     reported = supported
     var queue = try PollQueue(supported: supported)
     var zeros = 0
@@ -377,6 +370,7 @@ import Network
         let r = diagnostics.removeFirst()
         let raw = try await channel.send(r)
         try Task.checkCancellation()
+        if r == Request.frozen.first && raw == "NO DATA" { diagnostics.removeAll() }
         if raw == "NO DATA" {
           if Request.faults.contains(r) { scanResult = "partial" }
         } else {
@@ -387,13 +381,17 @@ import Network
               anyResult = true
             } else if r == Request.frozen.first {
               trip?.freezeCode = try OBD.codes(data, freeze: true).first
+              if trip?.freezeCode == nil { diagnostics.removeAll() }
             } else if trip?.freezeCode != nil,
               let id = Int(r.text.dropFirst(2).prefix(2), radix: 16)
             {
               let fields = try OBD.decode(id, data).0
               trip?.freeze.merge(fields) { _, new in new }
             }
-          } catch { scanResult = "partial" }
+          } catch {
+            scanResult = "partial"
+            if r == Request.frozen.first { diagnostics.removeAll() }
+          }
         }
         nextDiagnostic = Date().addingTimeInterval(1)
         if diagnostics.isEmpty {
@@ -411,11 +409,16 @@ import Network
       let r = try Request.pid(id)
       let raw = try await channel.send(r)
       try Task.checkCancellation()
+      // Do not retain fields whose support bits disappeared in a newer response.
       if raw == "NO DATA" && id != 12 {
+        for metric in OBD.metrics[id] ?? [] { readings[metric] = nil }
+        if id == 139 { ingest([:], isStatus: true) } else { refresh(Date()) }
+        reported.remove(id)
         queue.ids.removeAll { $0 == id }
         continue
       }
       let (v, flag) = try OBD.decode(id, OBD.payload(raw, for: r))
+      for metric in OBD.metrics[id] ?? [] where v[metric] == nil { readings[metric] = nil }
       if id == 12 { zeros = v[.rpm] == 0 ? zeros + 1 : 0 }
       ingest(v, flag: flag, isStatus: id == 139, off: zeros >= 3)
       if zeros >= 3 { return }

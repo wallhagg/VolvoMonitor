@@ -42,6 +42,7 @@ final class Transport: NSObject, Adapter, @preconcurrency CBCentralManagerDelega
     if central.state == .poweredOn { central.scanForPeripherals(withServices: nil) }
   }
   func open(_ p: Preferences, endpoint: NWEndpoint?) async throws {
+    guard p.mode != .demo else { throw LinkError.denied }
     if p.mode == .ble {
       guard let id = p.bluetooth, GATT.profiles.indices.contains(p.profile) else {
         throw LinkError.incompatible
@@ -83,7 +84,7 @@ final class Transport: NSObject, Adapter, @preconcurrency CBCentralManagerDelega
     try await until(12) { self.ready }
   }
   private func beginBLE() {
-    guard central.state == .poweredOn, let target, radio == nil else { return }
+    guard !failed, central.state == .poweredOn, let target, radio == nil else { return }
     if let saved = central.retrievePeripherals(withIdentifiers: [target]).first {
       pair(saved)
     } else {
@@ -97,6 +98,7 @@ final class Transport: NSObject, Adapter, @preconcurrency CBCentralManagerDelega
     central.connect(device)
   }
   func centralManagerDidUpdateState(_ central: CBCentralManager) {
+    guard !failed else { return }
     if central.state == .poweredOn {
       if scanning { scan() } else { beginBLE() }
     } else if central.state != .unknown && central.state != .resetting {
@@ -107,6 +109,7 @@ final class Transport: NSObject, Adapter, @preconcurrency CBCentralManagerDelega
     _ central: CBCentralManager, didDiscover device: CBPeripheral, advertisementData: [String: Any],
     rssi RSSI: NSNumber
   ) {
+    guard !failed else { return }
     if scanning {
       onDevice?(device.identifier, device.name ?? device.identifier.uuidString)
     } else if device.identifier == target && radio == nil {
@@ -151,7 +154,7 @@ final class Transport: NSObject, Adapter, @preconcurrency CBCentralManagerDelega
     error: Error?
   ) {
     ready = error == nil && characteristic.isNotifying
-    failed = !ready
+    if !ready { failed = true }
   }
   func peripheral(
     _ device: CBPeripheral, didUpdateValueFor characteristic: CBCharacteristic, error: Error?
@@ -193,9 +196,10 @@ final class Transport: NSObject, Adapter, @preconcurrency CBCentralManagerDelega
       try await Task.sleep(for: .milliseconds(40))
     }
   }
-  func exchange(_ request: Request) async throws -> String {
+  func exchange(_ transmission: Transmission) async throws -> String {
     guard ready, !failed, !waiting else { throw LinkError.lost }
-    let bytes = try request.wire()
+    try Task.checkCancellation()
+    let bytes = transmission.bytes
     prompt = Prompt()
     waiting = true
     response = nil
@@ -220,6 +224,10 @@ final class Transport: NSObject, Adapter, @preconcurrency CBCentralManagerDelega
   }
   func close() {
     failed = true
+    onDevice = nil
+    onService = nil
+    ready = false
+    radio?.delegate = nil
     browser?.cancel()
     socket?.cancel()
     if scanning || target != nil { central.stopScan() }

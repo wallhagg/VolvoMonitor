@@ -1,7 +1,7 @@
 import Foundation
 
 enum LinkError: Error {
-  case denied, busy, timeout, lost, malformed, incompatible, unsupported, stopped
+  case denied, busy, timeout, lost, malformed, incompatible, unsupported
 }
 
 struct Request: Equatable {
@@ -19,9 +19,10 @@ struct Request: Equatable {
     guard pages.contains(id) || sensors.contains(id) else { throw LinkError.denied }
     return Request(String(format: "01%02X", id))
   }
+  private static let allowlist = Set(
+    (setup + faults + frozen).map(\.text) + (pages + sensors).map { String(format: "01%02X", $0) })
   static func approved(_ text: String) -> Bool {
-    if (setup + faults + frozen).contains(where: { $0.text == text }) { return true }
-    return (pages + sensors).contains { String(format: "01%02X", $0) == text }
+    text.utf8.allSatisfy { $0 < 128 } && allowlist.contains(text)
   }
   func wire() throws -> Data {
     guard Self.approved(text) else { throw LinkError.denied }
@@ -40,34 +41,78 @@ struct Prompt {
     return String(text.prefix(while: { $0 != ">" })).trimmingCharacters(in: .whitespacesAndNewlines)
   }
 }
+// Only this file can create the immutable bytes passed to a hardware adapter.
+struct Transmission {
+  let bytes: Data
+  fileprivate init(_ request: Request) throws { bytes = try request.wire() }
+}
 @MainActor protocol Adapter: AnyObject {
-  func exchange(_ request: Request) async throws -> String
+  func exchange(_ transmission: Transmission) async throws -> String
 }
 @MainActor final class Channel {
-  let adapter: Adapter
+  private let adapter: Adapter
   private var busy = false
+  private var started = false
+  private var permitted = Set<String>()
   private var next = ContinuousClock.now
   init(_ adapter: Adapter) { self.adapter = adapter }
-  // One consumer drains the polling queue. Reject competing consumers.
-  func send(_ request: Request) async throws -> String {
+
+  private func transfer(_ request: Request) async throws -> String {
     guard !busy else { throw LinkError.busy }
     busy = true
     defer { busy = false }
-    try await Task.sleep(until: next, clock: .continuous)
-    try Task.checkCancellation()
-    next = .now + .milliseconds(250)
-    return try await adapter.exchange(request)
+    do {
+      try await Task.sleep(until: next, clock: .continuous)
+      try Task.checkCancellation()
+      let packet = try Transmission(request)
+      next = .now + .milliseconds(250)
+      let reply = try await adapter.exchange(packet)
+      try Task.checkCancellation()
+      return reply
+    } catch {
+      // A late response cannot be safely assigned to another request.
+      permitted.removeAll()
+      throw error
+    }
   }
-  func initialize() async throws {
+
+  func send(_ request: Request) async throws -> String {
+    guard permitted.contains(request.text) else { throw LinkError.denied }
+    let raw = try await transfer(request)
+    if raw == "NO DATA" && request.text.hasPrefix("01") {
+      permitted.remove(request.text)
+    }
+    return raw
+  }
+
+  @discardableResult
+  func initialize() async throws -> Set<Int> {
+    guard !started else { throw LinkError.denied }
+    started = true
     for command in Request.setup {
-      let response = try await send(command)
+      let response = try await transfer(command)
+      var lines = response.uppercased().split(whereSeparator: { $0.isNewline })
+        .map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
+      if lines.first == command.text { lines.removeFirst() }
+      guard lines.count == 1 else { throw LinkError.incompatible }
       if command == Request.setup.first {
-        guard response.uppercased().contains("ELM327") else { throw LinkError.incompatible }
-      } else {
-        guard response.split(whereSeparator: { $0.isWhitespace }).last == "OK" else {
+        guard lines[0] == "ELM327" || lines[0].hasPrefix("ELM327 V") else {
           throw LinkError.incompatible
         }
+      } else {
+        guard lines[0] == "OK" else { throw LinkError.incompatible }
       }
     }
+    var supported = Set<Int>()
+    for base in Request.pages {
+      if base != 0 && !supported.contains(base) { break }
+      let request = try Request.pid(base)
+      let raw = try await transfer(request)
+      supported.formUnion(try OBD.supported(OBD.payload(raw, for: request), base: base))
+      if base == 0 && !supported.contains(12) { throw LinkError.incompatible }
+    }
+    let enabled = try Request.sensors.filter(supported.contains).map(Request.pid)
+    permitted = Set((enabled + Request.faults + Request.frozen).map(\.text))
+    return supported
   }
 }
