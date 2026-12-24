@@ -2,7 +2,7 @@
 
 ## Automatyczne
 
-W katalogu głównym uruchom `swift test`. Na Linuksie sprawdzono 12 metod XCTest w Swift 6.2. Testy obejmują listę dozwolonych poleceń, składanie promptu, ISO-TP, długości, odpowiedzi negatywne, przeliczenia, DTC, bitmapy i kolejkę, inicjalizację symulowanego ELM, limit tempa, odłączenie, świeżość, demo, DPF, przerwy, archiwum oraz stan widżetów i aktywności. Test archiwum sprawdza serializację. Dodatkowy test StoreTests na macOS używa SwiftData w pamięci, sprawdza retencję, odzyskiwanie i izolację magazynów. Nie uruchomiono go na Linuksie. Test stanu nie uruchamia WidgetKit. GitHub Actions wymaga wypchnięcia gałęzi i działającego runnera macos-26. Sprawdź wynik kroku xcodebuild przed podpisywaniem.
+W katalogu głównym uruchom `swift test`. Na Linuksie sprawdzono 12 metod XCTest w Swift 6.2. Testy obejmują listę dozwolonych poleceń, składanie promptu, ISO-TP, długości, odpowiedzi negatywne, przeliczenia, DTC, bitmapy i kolejkę, inicjalizację symulowanego ELM, limit tempa, odłączenie, świeżość, demo, DPF, przerwy, archiwum oraz stan widżetów i aktywności. Test archiwum sprawdza serializację. Dodatkowy test StoreTests na macOS używa SwiftData w pamięci, sprawdza retencję, odzyskiwanie i izolację magazynów. Nie uruchomiono go na Linuksie. Test stanu nie uruchamia WidgetKit. GitHub Actions wymaga wypchnięcia gałęzi i działającego runnera macos-26-intel. Sprawdź wynik kroku xcodebuild przed podpisywaniem.
 
 ## Xcode i symulator — do wykonania
 
