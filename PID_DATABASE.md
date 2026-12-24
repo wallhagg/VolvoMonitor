@@ -48,3 +48,17 @@ Nie znaleziono w tym profilu potwierdzonego zestawu DPF dla wskazanego pięciocy
 - [python-OBD, tabela poleceń](https://github.com/brendan-w/python-OBD/blob/master/obd/commands.py) — standardowe tryby i PID.
 - [OBDb SAEJ1979](https://github.com/OBDb/SAEJ1979/blob/main/signalsets/v3/default.json) — maski, położenie pól i skale, w tym 7A, 7C, 8B. Dane OBDb i powyższe zestawienie na ich podstawie podlegają [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). Zestawienie jest skrócone, przetłumaczone i przeliczone na jednostki projektu. OBDb prosi o kontakt przed dystrybucją produktu. Nie dołączono baz JSON.
 - Do walidacji warsztatowej użyj aktualnych SAE J1979 / ISO 15031-5 oraz dokumentacji konkretnego adaptera. Publiczne implementacje nie zastępują tej weryfikacji.
+
+## Weryfikacja D5204T4 / Bosch EDC17CP48
+
+Stan dla V40 II D4 177 KM (około 130 kW) — **nie potwierdzono przypisania ECM dla konkretnego auta ani rozszerzonych DID**. Nazwa wariantu pochodzi od użytkownika. Nie wykonano odczytu VIN ani identyfikacji sprzętu przez magistralę.
+
+| Sprawdzone dane | Wynik i ograniczenie |
+|---|---|
+| [autodiag2, V40](https://github.com/autodiag2/database/blob/11e73fd6d105a071fa472f426d23225344921a19/data-src/vehicle/Volvo/V40/versions/generic/D5204T6_EDC17CP48.yml) | Identyfikator Bosch EDC17CP48 występuje z D5204T6 o mocy 110 kW. Różny kod, moc i niepewne oznaczenia lat. Brak podstaw do przeniesienia konfiguracji. |
+| [OBDb V40, zestawy odpowiedzi](https://github.com/OBDb/Volvo-V40/tree/5199eb9266a3c800dda30edc4ecdea807f197eb3/tests/test_cases) | Dane dla lat 2015, 2016, 2018 i 2019. Brak przypadku z roku 2012 identyfikującego wskazany zestaw i odczyty DPF. |
+| [volvo-p3-dashboard](https://github.com/Sebastian-Gebus/volvo-p3-dashboard/blob/a1e510ee484c3d95ccb277ad45866cb0c5ede9bb/README.md) | Autor wskazuje rodzinę P3 i silnik 163 KM. Nie przeniesiono progów temperatur ani parametrów sadzy. |
+| [Volvo DPF Indicator](https://github.com/Mario19831983/Volvo-DPF-indik-tor) | Opis dotyczy obserwacji XC60 z 2010. Brak dowodu dla V40 D4. |
+| [OBDb, standardowe sygnały](https://github.com/OBDb/SAEJ1979/blob/8fc4199d59d90983013153938572ee7020353179/signalsets/v3/default.json) | Udokumentowany format pól standardowych. Dostępność w danym aucie wymaga zarówno bitu PID, jak i bitu pola, jeśli występuje. |
+
+Publiczne wyszukiwanie GitHub dokładnego ciągu D5204T4 nie dostarczyło dowodów. Brak trafień nie wyklucza faktycznej zgodności. Do zmiany statusu potrzebne są kod z oznaczenia silnika, numery Bosch i Volvo ECM, wersja oprogramowania i porównanie dokumentacji dla tego wariantu z zapisem diagnostyki referencyjnej bez danych właściciela. Sam napis EDC17CP48 nie definiuje identyfikatorów ani skal. Kod nie wysyła eksperymentalnych zapytań.

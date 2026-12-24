@@ -180,3 +180,116 @@ extension CoreTests {
     XCTAssertEqual(try OBD.decode(94, [0, 100]).0[.rate], 5)
   }
 }
+
+extension CoreTests {
+  func testExactReadOnlyPolicy() throws {
+    // Independent review list. Any newly allowed request needs an explicit test change.
+    let allowed = Set(
+      """
+      ATZ ATE0 ATL0 ATS1 ATH1 ATSP6 ATCAF1 ATCRA7E8
+      0100 0120 0140 0160 0180 01A0
+      0104 0105 010B 010C 010D 010F 0110 011F 0123 012C 0133 0142 0146 0149
+      015C 015E 0169 016D 0170 017A 017C 018B 01A6
+      020200 020C00 020D00 020500 020400 03 07 0A
+      """.split(whereSeparator: { $0.isWhitespace }).map(String.init))
+    let reads = try (Request.pages + Request.sensors).map(Request.pid)
+    let all = Request.setup + Request.faults + Request.frozen + reads
+    XCTAssertEqual(Set(all.map(\.text)), allowed)
+    for r in all {
+      XCTAssertEqual(try r.wire(), Data((r.text + "\r").utf8))
+      for suffix in ["\r", "\n04", "\0", " ", ";04", ">", "\u{2028}"] {
+        XCTAssertFalse(Request.approved(r.text + suffix))
+      }
+    }
+    for i in 0...65535 {
+      let command = String(format: "%04X", i)
+      if Request.approved(command) != allowed.contains(command) {
+        XCTFail(command)
+        break
+      }
+    }
+    for i in 0...255 {
+      let command = String(format: "%02X", i)
+      XCTAssertEqual(Request.approved(command), allowed.contains(command))
+    }
+    for forbidden in [
+      "220000", "22D941", "22D9DC", "22D9E4", "22D96D", "2EF190", "310100", "1003", "2701",
+      "ATSH7DF", "ATMA", "ATCRA", "04",
+    ] {
+      XCTAssertFalse(Request.approved(forbidden))
+    }
+  }
+
+  @MainActor func testECUGateAndDisconnect() async throws {
+    let adapter = ScriptAdapter(
+      ["ATZ\rELM327 v2.2", "ATE0\rOK"] + Array(repeating: "OK", count: 6) + [
+        "7E8 06 41 00 00 18 00 00", "NO DATA",
+      ])
+    let channel = Channel(adapter)
+    let speed = try Request.pid(13)
+    do {
+      _ = try await channel.send(speed)
+      XCTFail()
+    } catch LinkError.denied {}
+    XCTAssertTrue(adapter.sent.isEmpty)
+    let bitmap = try await channel.initialize()
+    XCTAssertEqual(bitmap, [12, 13])
+    for denied in [try Request.pid(139), try Request.pid(32), Request.setup[0]] {
+      do {
+        _ = try await channel.send(denied)
+        XCTFail()
+      } catch LinkError.denied {}
+    }
+    do {
+      try await channel.initialize()
+      XCTFail()
+    } catch LinkError.denied {}
+    _ = try await channel.send(speed)
+    do {
+      _ = try await channel.send(speed)
+      XCTFail()
+    } catch LinkError.denied {}
+    do {
+      _ = try await channel.send(Request.pid(12))
+      XCTFail()
+    } catch LinkError.lost {}
+    do {
+      _ = try await channel.send(Request.faults[0])
+      XCTFail()
+    } catch LinkError.denied {}
+    XCTAssertEqual(adapter.sent, Request.setup.map(\.text) + ["0100", "010D", "010C"])
+  }
+
+  @MainActor func testNoCANOnAmbiguousSetup() async throws {
+    let adapter = ScriptAdapter(["ELM327 v2.1", "ERROR\rOK"])
+    do {
+      try await Channel(adapter).initialize()
+      XCTFail()
+    } catch LinkError.incompatible {}
+    XCTAssertEqual(adapter.sent, ["ATZ", "ATE0"])
+  }
+  @MainActor func testCancellationBeforeWrite() async throws {
+    let adapter = ScriptAdapter([])
+    let channel = Channel(adapter)
+    let worker = Task { try await channel.initialize() }
+    worker.cancel()
+    do {
+      _ = try await worker.value
+      XCTFail()
+    } catch is CancellationError {}
+    XCTAssertTrue(adapter.sent.isEmpty)
+  }
+  func testRejectOversizedAndMixedStreams() throws {
+    var p = Prompt()
+    XCTAssertThrowsError(try p.receive(Data(repeating: 65, count: 4097)))
+    let query = try Request.pid(139)
+    for text in [
+      "7E8 10 09 41 8B 01 01 00 00\r7E9 21 00 00 00",
+      "7E8 10 09 41 8B 01 01 00 00\r7E8 21 00 00",
+      "7E8 10 09 41 8B 01 01 00 00\r7E8 21 00 00 00\r7E8 21 00 00 00",
+      "7E8 1F FF 41 8B 01 01 00 00",
+    ] {
+      XCTAssertThrowsError(try OBD.payload(text, for: query))
+    }
+  }
+}

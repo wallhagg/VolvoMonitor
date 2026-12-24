@@ -16,7 +16,7 @@ jobs:
     runs-on: macos-26-intel
     timeout-minutes: 25
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
@@ -48,22 +48,23 @@ jobs:
           cd "$RUNNER_TEMP"
           ditto -c -k --norsrc --keepParent Payload VolvoMonitor-unsigned.ipa
           unzip -tq VolvoMonitor-unsigned.ipa
-          shasum -a 256 VolvoMonitor-unsigned.ipa >> "$GITHUB_STEP_SUMMARY"
+          digest=$(shasum -a 256 VolvoMonitor-unsigned.ipa | awk '{print $1}')
+          echo "SHA-256: $digest" >> "$GITHUB_STEP_SUMMARY"
+          echo "::notice::iPhone ARM64 + MonitorWidgets ARM64, IPA SHA-256 $digest"
 
       - name: Upload IPA for local signing
         if: github.event_name != 'pull_request'
         id: ipa
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: VolvoMonitor-unsigned
+          archive: false
           path: ${{ runner.temp }}/VolvoMonitor-unsigned.ipa
           if-no-files-found: error
-          compression-level: 0
           retention-days: 14
 
       - name: Download link
         if: steps.ipa.outcome == 'success'
-        run: echo '[Download IPA (ZIP)](${{ steps.ipa.outputs.artifact-url }}) · Requires local signing for the app and widget.' >> "$GITHUB_STEP_SUMMARY"
+        run: echo '[Download IPA](${{ steps.ipa.outputs.artifact-url }}) · Requires local signing for the app and widget.' >> "$GITHUB_STEP_SUMMARY"
 
       - name: Test core and SwiftData
         if: success() || failure()

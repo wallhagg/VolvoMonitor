@@ -59,20 +59,25 @@ private struct Panel: View {
     }
   }
 }
-private struct Tile: Widget {
-  let kind: String
-  let name: String
-  var body: some WidgetConfiguration {
-    StaticConfiguration(kind: kind, provider: Provider()) { entry in
-      Group {
-        if let s = entry.snapshot {
-          Panel(s: s, kind: kind, stale: entry.date >= s.expiry)
-        } else {
-          Text("Volvo Monitor · —")
-        }
-      }.containerBackground(.fill.tertiary, for: .widget)
-    }.configurationDisplayName(Text(name)).supportedFamilies([.systemSmall])
-  }
+@MainActor private func tile(kind: String, name: String) -> some WidgetConfiguration {
+  StaticConfiguration(kind: kind, provider: Provider()) { entry in
+    Group {
+      if let s = entry.snapshot {
+        Panel(s: s, kind: kind, stale: entry.date >= s.expiry)
+      } else {
+        Text("Volvo Monitor · —")
+      }
+    }.containerBackground(.fill.tertiary, for: .widget)
+  }.configurationDisplayName(Text(name)).supportedFamilies([.systemSmall])
+}
+private struct DPFWidget: Widget {
+  var body: some WidgetConfiguration { tile(kind: "DPF", name: "V40 · DPF") }
+}
+private struct EngineWidget: Widget {
+  var body: some WidgetConfiguration { tile(kind: "engine", name: "V40 · °C / V") }
+}
+private struct CustomWidget: Widget {
+  var body: some WidgetConfiguration { tile(kind: "custom", name: "V40 · ★") }
 }
 private struct LivePanel: View {
   @Environment(\.activityFamily) private var family
@@ -124,9 +129,9 @@ private struct BurnActivity: Widget {
 }
 @main struct MonitorWidgets: WidgetBundle {
   var body: some Widget {
-    Tile(kind: "DPF", name: "V40 · DPF")
-    Tile(kind: "engine", name: "V40 · °C / V")
-    Tile(kind: "custom", name: "V40 · ★")
+    DPFWidget()
+    EngineWidget()
+    CustomWidget()
     BurnActivity()
   }
 }
