@@ -1,0 +1,24 @@
+# ELM327 i bezpieczeństwo
+
+Wymagany jest zgodny adapter ELM327 z CAN ISO 15765-4, identyfikatorami 11-bitowymi i transmisją 500 kbit/s. Ten wariant wymaga potwierdzenia dla auta. BLE to GATT, nie klasyczny port szeregowy Bluetooth. TCP działa wyłącznie przez Wi-Fi. ELM nie uwierzytelnia urządzenia ani nie szyfruje komunikacji. Używaj zaufanego skanera i prywatnej sieci.
+
+## Granica READ ONLY
+
+Request ma prywatny konstruktor i zamknięte listy. Zapis do CBPeripheral lub NWConnection korzysta wyłącznie z Request.wire(), które wymaga pełnej zgodności i dopisuje jeden CR. Brak wejścia tekstowego na komendy. Żadne zapytanie serwisowe UDS, kasowanie, adaptacja, zapis, reset ECU ani test elementów wykonawczych nie są dostępne.
+
+| Etap | Polecenia | Znaczenie |
+|---|---|---|
+| Przygotowanie | ATZ, ATE0, ATL0, ATS1, ATH1 | Restart samego adaptera, wyłączenie echa i LF, odstępy i nagłówki |
+| CAN | ATSP6, ATCAF1, ATCRA7E8 | Protokół 6, formatowanie CAN, filtr odpowiedzi silnika |
+| Dostępność | 0100, 0120, 0140, 0160, 0180, 01A0 | Kolejna strona tylko przy ustawionym bicie kontynuacji |
+| Pomiary | 01 z PID w bazie | Tylko przy potwierdzonym bicie wsparcia |
+| DTC | 03, 07, 0A | Zapisane, oczekujące, trwałe |
+| Freeze Frame | 020200, 020C00, 020D00, 020500, 020400 | Ramka 00, kod, obroty, prędkość, płyn, obciążenie |
+
+ATZ wymaga identyfikacji ELM327, reszta konfiguracji odpowiedzi OK. Sterownik silnika odpowiada na 7E8. Używany jest domyślny funkcjonalny nagłówek OBD adaptera w protokole 6 (typowo 7DF). Nie wysyłamy własnych ramek surowych. Przepływem ISO-TP steruje adapter. Oczekiwany format to nagłówek, PCI i bajty bez oddzielnego pola DLC. Przykład `7E8 04 41 0C 1A F8` daje 1726 rpm. Wiele ramek wymaga zgodności długości oraz sekwencji od 21 z zawijaniem. Niekompletne ramki, mieszane ECU, obce PID, negatywne odpowiedzi lub wiele promptów są odrzucane. DTC na CAN wymagają licznika kodów. Odczyt błędów dotyczy ECU silnika, nie wszystkich modułów Volvo.
+
+## Harmonogram
+
+Jedno oczekujące zapytanie, odstęp co najmniej 250 ms, priorytet RPM około 2 s. Pozostałe wartości mają preferowane minima od 1 do 10 s. Wszystkie pola jednego PID są wspólne. Diagnostyka po rozpoczęciu sesji, potem co około 180 s lub na żądanie, po jednym odczycie na sekundę. Brak zadanego tempa gwarantowanego. PID bez danych jest pomijany do ponownego połączenia. Brak RPM uniemożliwia bezpieczne monitorowanie.
+
+Po 12 s oczekiwania na łącze lub 5 s na odpowiedź następuje zamknięcie. Ponawianie z opóźnieniem 2–60 s trwa do zatrzymania. Po utracie łącza odczyty znikają. Próbki starsze niż 15 s wygasają. Przerwa procesu jest oznaczana po wznowieniu. Używane jest wyłącznie bluetooth-central, iOS może wstrzymać kod i TCP. Aplikacja nie przywraca automatycznie połączenia po wymuszonym zamknięciu.

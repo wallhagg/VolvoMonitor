@@ -60,3 +60,12 @@ fastlane/report.xml
 fastlane/Preview.html
 fastlane/screenshots/**/*.png
 fastlane/test_output
+
+# Local signing and exports
+*.p12
+*.p8
+*.cer
+*.mobileprovision
+*.provisionprofile
+*.xcarchive/
+DerivedData/

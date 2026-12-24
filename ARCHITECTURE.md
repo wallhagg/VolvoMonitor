@@ -1,0 +1,20 @@
+# Architektura
+
+## Przepływ danych
+
+1. SwiftUI tworzy pojedynczy obiekt Monitor na głównym aktorze. Preferences zapisuje wybory w UserDefaults. Ustawienia połączenia są zablokowane w trakcie sesji. Zmiana trybu zamyka połączenie i przełącza historię.
+2. Transport implementuje Adapter. Jeden odbiornik przetwarza fragmenty TCP lub notyfikacje BLE do promptu ELM. Channel ogranicza tempo, Request weryfikuje bajty tuż przed wysłaniem. Core nie zależy od Apple SDK.
+3. PollQueue korzysta z map dostępności. OBD waliduje ramki i przelicza wartości. Demo pomija transport, po czym korzysta z tej samej logiki sesji, alarmów i udostępniania stanu.
+4. Monitor przechowuje znaczniki czasu, odrzuca stare odczyty i wylicza wartości pochodne. Zerowe obroty nie zamykają sesji po jednej próbce. Przy trzech kolejnych zerach nasłuch kończy się. Start-stop również może zakończyć sesję. Kolejny start wymaga wybrania Uruchom.
+5. Trip gromadzi ważone czasem sumy. Dystans to suma prędkości razy czas w godzinach. Czas jazdy obejmuje dodatnią prędkość. Średnie spalanie uwzględnia wyłącznie odcinki z jednoczesnym pomiarem prędkości i przepływu. Brak prędkości oznacza brak wkładu do dystansu, więc zerowy wynik może wynikać z braku próbek. Przerwy nie są interpolowane.
+6. Delivery publikuje stan do App Group i ActivityKit. Alarm wymaga włączenia. Przekroczenie progu wyzwala alert na zboczu, powtórzenie danego typu jest blokowane przez 60 s. Kody są deduplikowane według kategorii i kodu w obrębie historii. Mowa respektuje wskazówkę iOS o wyciszeniu i nie kolejkuje kolejnych wypowiedzi.
+
+## Dane i prywatność
+
+SwiftData używa dwóch lokalnych konfiguracji Simulation i Vehicle bez CloudKit. Summary zawiera zakodowane podsumowanie, Detail próbki co około 5 s i zdarzenia. Przy otwarciu magazynu lub zmianie retencji usuwane są stare szczegóły. Przetrwają podsumowania i regeneracje. Otwarte sesje po awaryjnym zamknięciu dostają przerwę. Zapisy mogą utracić ostatnie sekundy przed ubiciem procesu.
+
+CSV ma wiersze trip, reading, gap, DTC oraz statusy cykli. JSON przechowuje pełne struktury, w tym Freeze Frame. Jednostki archiwum są metryczne niezależnie od preferencji. Czas eksportu zapisano w ISO 8601. Plik powstaje w chronionym katalogu tymczasowym. Udostępnij go świadomie. Eksport całej historii i pobieranie wykresów odbywa się w pamięci, więc przy długiej retencji może trwać dłużej.
+
+## Rozbudowa
+
+Nowe adaptery dodawaj jako GATT z osobnymi UUID usługi, zapisu i odbioru. Nowy silnik wymaga odrębnego zestawu udokumentowanych odczytów, identyfikacji ECU i testów odpowiedzi. Nie rozszerzaj otwarcie zakresu usług. Nie przyjmuj ciągów poleceń z konfiguracji. Przed zmianą typów Codable zapewnij migrację i test odczytu starszych archiwów.

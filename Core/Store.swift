@@ -1,0 +1,69 @@
+#if canImport(SwiftData)
+  import Foundation
+  import SwiftData
+
+  @Model final class Summary {
+    @Attribute(.unique) var key: UUID
+    var payload: Data
+    init(_ trip: Trip) throws {
+      key = trip.id
+      payload = try JSONEncoder().encode(trip)
+    }
+  }
+  @Model final class Detail {
+    var key: UUID
+    var date: Date
+    var payload: Data
+    init(_ sample: Sample, key: UUID) throws {
+      self.key = key
+      date = sample.time
+      payload = try JSONEncoder().encode(sample)
+    }
+  }
+  @MainActor final class Store {
+    private let container: ModelContainer
+    private var context: ModelContext { container.mainContext }
+    private var current: Summary?
+    init(demo: Bool, inMemory: Bool = false) throws {
+      let config = ModelConfiguration(
+        demo ? "Simulation" : "Vehicle", isStoredInMemoryOnly: inMemory, groupContainer: .none,
+        cloudKitDatabase: .none)
+      container = try ModelContainer(for: Summary.self, Detail.self, configurations: config)
+    }
+    func load(days: Int) throws -> [Trip] {
+      let limit = Date.now.addingTimeInterval(-Double(days) * 86400)
+      try context.delete(model: Detail.self, where: #Predicate { $0.date < limit })
+      var trips = [Trip]()
+      for row in try context.fetch(FetchDescriptor<Summary>()) {
+        var t = try JSONDecoder().decode(Trip.self, from: row.payload)
+        if !t.closed {
+          t.detect(nil, at: t.last, values: [:])
+          t.gaps += 1
+          t.closed = true
+          row.payload = try JSONEncoder().encode(t)
+        }
+        trips.append(t)
+      }
+      try context.save()
+      return trips.sorted { $0.start > $1.start }
+    }
+    func save(_ t: Trip, sample: Sample?) throws {
+      if let current, current.key == t.id {
+        current.payload = try JSONEncoder().encode(t)
+      } else {
+        let row = try Summary(t)
+        context.insert(row)
+        current = row
+      }
+      if let sample { context.insert(try Detail(sample, key: t.id)) }
+      try context.save()
+    }
+    func samples(_ key: UUID) throws -> [Sample] {
+      let query = FetchDescriptor<Detail>(
+        predicate: #Predicate { $0.key == key }, sortBy: [SortDescriptor(\.date)])
+      return try context.fetch(query).map {
+        try JSONDecoder().decode(Sample.self, from: $0.payload)
+      }
+    }
+  }
+#endif

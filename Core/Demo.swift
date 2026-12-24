@@ -1,0 +1,35 @@
+import Foundation
+
+struct Demo {
+  // Compressed timeline, with an explicit interruption and a separate link failure.
+  let tick: Int
+  var lost: Bool { tick == 105 }
+  var stopped: Bool { tick >= 135 }
+  var active: Bool { (30..<61).contains(tick) || (85...99).contains(tick) }
+  var interrupted: Bool { tick == 100 }
+  var values: Values {
+    guard !lost else { return [:] }
+    let t = Double(tick)
+    let speed =
+      tick < 6 || stopped || interrupted
+      ? 0 : (tick < 30 ? 31 + 18 * sin(t / 3) : 110 + 9 * sin(t / 4))
+    let load = 20 + speed / 2 + sin(t) * 7
+    let soot =
+      tick < 30
+      ? 50 + t
+      : tick < 61 ? 80 - (t - 30) * 2 : tick < 85 ? 20 + (t - 61) * 2 : max(35, 68 - (t - 85))
+    let exhaust = (active ? 592.0 : 210) + load
+    let rpm = stopped || interrupted ? 0 : 820 + speed * 12 + sin(t) * 100
+    return [
+      .speed: speed, .rpm: rpm, .coolant: min(91, 16 + t * 2), .oil: min(97, 14 + t * 1.6),
+      .intake: 32, .ambient: 16, .load: load, .map: 101 + load * 1.7, .barometer: 101,
+      .rail: 280 + load * 12, .railTarget: 290 + load * 12, .boostTarget: 1 + load * 0.018,
+      .maf: load * 1.8, .pedal: load * 0.5, .egr: 17, .egrTarget: 19,
+      .volts: rpm == 0 ? 12.5 : 14.2,
+      .rate: 0.6 + speed * 0.045, .runtime: t, .odometer: 182420 + t * 0.02,
+      .differential: soot * 0.6, .inlet: exhaust, .outlet: exhaust - 25,
+      .soot: soot, .grams: soot * 0.3, .ash: 11,
+      .since: tick < 61 ? 328 + t * 0.02 : (t - 61) * 0.03,
+    ]
+  }
+}

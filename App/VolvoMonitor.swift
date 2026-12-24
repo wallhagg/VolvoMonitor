@@ -1,0 +1,205 @@
+import SwiftUI
+import UserNotifications
+
+@main struct VolvoMonitor: App {
+  @StateObject private var vm = Monitor()
+  @Environment(\.scenePhase) private var phase
+  var body: some Scene {
+    WindowGroup {
+      VStack(spacing: 0) {
+        if vm.demo {
+          Text("DEMO · " + vm.l("simulation")).font(.caption.bold()).frame(maxWidth: .infinity)
+            .padding(.vertical, 5).background(Color.orange.opacity(0.18))
+        }
+        TabView {
+          Tab(vm.l("dashboard"), systemImage: "gauge.with.dots.needle.67percent") {
+            Dashboard(vm: vm)
+          }
+          Tab("DPF", systemImage: "aqi.medium") { DPFView(vm: vm) }
+          Tab(vm.l("history"), systemImage: "chart.xyaxis.line") { HistoryView(vm: vm).id(vm.demo) }
+          Tab(vm.l("diagnostics"), systemImage: "stethoscope") { Diagnostics(vm: vm) }
+          Tab(vm.l("settings"), systemImage: "gearshape") { SettingsView(vm: vm) }
+        }
+      }.tint(.teal).environment(\.locale, Locale(identifier: vm.p.language))
+        .onChange(of: phase) { if phase == .active { vm.checkGap() } }
+        .alert(vm.l("storageError"), isPresented: $vm.problem) { Button("OK") {} }
+    }
+  }
+}
+struct Diagnostics: View {
+  @ObservedObject var vm: Monitor
+  var body: some View {
+    NavigationStack {
+      List {
+        Section("OBD-II · READ ONLY") {
+          Button(vm.l("scanDTC")) { vm.scanPending = true }
+            .disabled(vm.demo || vm.trip == nil || vm.scanPending || vm.scanResult == "scanning")
+          if !vm.demo { Text(vm.l(vm.scanResult)) }
+          if let scan = vm.lastScan, vm.connected {
+            Text(vm.l("lastScan") + " · " + scan.formatted()).font(.caption)
+            if vm.scanCodes.isEmpty && vm.scanResult == "read" { Text(vm.l("noCodes")) }
+            ForEach(vm.scanCodes) { f in LabeledContent(vm.l(f.category), value: f.code) }
+          }
+          if let trip = vm.history.first {
+            Text(vm.l("recorded") + " · " + trip.start.formatted()).font(.caption)
+            ForEach(trip.faults) { f in
+              VStack(alignment: .leading, spacing: 4) {
+                Text(f.code + " · " + vm.l(f.category)).bold()
+                Text(vm.l(f.code) == f.code ? vm.l("unknownCode") : vm.l(f.code))
+                Text(f.time.formatted()).font(.caption)
+              }
+            }
+            if let code = trip.freezeCode {
+              Text("Freeze Frame · " + code)
+              ForEach(Metric.allCases.filter { trip.freeze[$0] != nil }) { m in
+                LabeledContent(vm.l(m.rawValue), value: vm.format(m, trip.freeze[m]))
+              }
+            }
+          }
+        }
+        Section(vm.l("measurements")) {
+          ForEach(Metric.allCases) { m in
+            VStack(alignment: .leading) {
+              LabeledContent(vm.l(m.rawValue), value: vm.format(m))
+              if vm.demo {
+                Text("DEMO").font(.caption)
+              } else if m.calculated {
+                Text(vm.l("derived")).font(.caption)
+              } else if let id = Request.sensors.first(where: {
+                OBD.metrics[$0]?.contains(m) == true
+              }) {
+                Text(
+                  String(format: "01 %02X · ", id)
+                    + vm.l(vm.reported.contains(id) ? "supported" : "unavailable")
+                ).font(.caption)
+              }
+            }
+          }
+          Text(vm.l("blocked"))
+        }
+      }.navigationTitle(vm.l("diagnostics"))
+    }
+  }
+}
+struct SettingsView: View {
+  @ObservedObject var vm: Monitor
+  var body: some View {
+    NavigationStack {
+      Form {
+        Section("Volvo V40 II · D4 · 2012") {
+          Picker(vm.l("source"), selection: $vm.p.mode) {
+            Text("DEMO").tag(Mode.demo)
+            Text("BLE").tag(Mode.ble)
+            Text("Wi-Fi").tag(Mode.wifi)
+          }.pickerStyle(.segmented)
+          if !vm.demo { adapter }
+        }.disabled(vm.running)
+        Section(vm.l("dashboard")) {
+          NavigationLink(vm.l("tiles")) { Tiles(vm: vm, widget: false) }
+          NavigationLink("CarPlay · ★") { Tiles(vm: vm, widget: true) }
+          Toggle("Live Activity · DPF", isOn: $vm.p.live)
+          if Snapshot.shared == nil { Text(vm.l("groupMissing")).font(.caption) }
+          Picker(vm.l("language"), selection: $vm.p.language) {
+            Text("Polski").tag("pl")
+            Text("English").tag("en")
+          }
+          Toggle("°F · mph · psi · mpg US", isOn: $vm.p.imperial)
+          Picker(vm.l("retention"), selection: $vm.p.days) {
+            ForEach([1, 7, 30, 90], id: \.self) { d in Text("\(d)").tag(d) }
+          }.disabled(vm.running)
+        }
+        Section(vm.l("alerts")) {
+          Button(vm.l("permission")) {
+            Task {
+              _ = try? await UNUserNotificationCenter.current().requestAuthorization(options: [
+                .alert, .sound,
+              ])
+            }
+          }
+          Toggle(vm.l("voice"), isOn: $vm.p.speak)
+          ForEach(Alert.allCases, id: \.self) { event in
+            Toggle(
+              vm.l(event.rawValue),
+              isOn: Binding(
+                get: { vm.p.alerts.contains(event) },
+                set: { on in
+                  if on { vm.p.alerts.insert(event) } else { vm.p.alerts.remove(event) }
+                }))
+          }
+          Stepper(
+            vm.l("coolant") + " > \(Int(vm.p.coolant)) °C", value: $vm.p.coolant, in: 80...130)
+          Stepper(vm.l("oil") + " > \(Int(vm.p.oil)) °C", value: $vm.p.oil, in: 80...160)
+          Stepper(
+            vm.l("volts") + " < " + vm.format(.volts, vm.p.volts), value: $vm.p.volts, in: 9...15,
+            step: 0.1)
+          Text(vm.l("thresholds")).font(.caption)
+        }
+        Section(vm.l("periods")) {
+          Text(vm.l("rateNote")).font(.caption)
+          ForEach(Request.sensors.filter { $0 != 12 }, id: \.self) { id in
+            if let m = OBD.metrics[id]?.first {
+              Picker(
+                vm.l(m.rawValue),
+                selection: Binding(
+                  get: { vm.p.periods[m] ?? (id == 13 ? 2 : 5) }, set: { vm.p.periods[m] = $0 })
+              ) {
+                ForEach([1, 2, 5, 10], id: \.self) { i in Text("\(i) s").tag(i) }
+              }
+            }
+          }
+        }
+      }.navigationTitle(vm.l("settings")).onDisappear { vm.endDiscovery() }
+    }
+  }
+  @ViewBuilder private var adapter: some View {
+    Button(vm.l("search")) { vm.discover() }
+    if vm.p.mode == .ble {
+      Picker("GATT", selection: $vm.p.profile) {
+        ForEach(GATT.profiles.indices, id: \.self) { i in Text(GATT.profiles[i].service).tag(i) }
+      }
+      Text(vm.p.name.isEmpty ? vm.l("select") : vm.p.name)
+      ForEach(Array(vm.devices.keys), id: \.self) { id in
+        Button((vm.devices[id] ?? "") + " · " + id.uuidString.suffix(6)) {
+          vm.p.bluetooth = id
+          vm.p.name = vm.devices[id] ?? ""
+          vm.endDiscovery()
+        }
+      }
+    } else {
+      ForEach(vm.services, id: \.self) { address in
+        Button(address.debugDescription) { vm.endpoint = address }
+      }
+      if let endpoint = vm.endpoint {
+        Text(endpoint.debugDescription)
+        Button("IPv4") { vm.endpoint = nil }
+      } else {
+        TextField("IPv4", text: $vm.p.host).keyboardType(.numbersAndPunctuation)
+        TextField("TCP", value: $vm.p.port, format: .number.grouping(.never)).keyboardType(
+          .numberPad)
+      }
+    }
+    Text(vm.l("trusted")).font(.caption)
+  }
+}
+struct Tiles: View {
+  @ObservedObject var vm: Monitor
+  let widget: Bool
+  private var items: [Metric] {
+    get { widget ? vm.p.widget : vm.p.order }
+    nonmutating set { if widget { vm.p.widget = newValue } else { vm.p.order = newValue } }
+  }
+  var body: some View {
+    List {
+      Section(vm.l("visible")) {
+        ForEach(items) { m in Text(vm.l(m.rawValue)) }
+          .onDelete { items.remove(atOffsets: $0) }
+          .onMove { items.move(fromOffsets: $0, toOffset: $1) }
+      }
+      Section(vm.l("hidden")) {
+        ForEach(Metric.allCases.filter { !items.contains($0) }) { m in
+          Button(vm.l(m.rawValue)) { items.append(m) }.disabled(widget && items.count >= 3)
+        }
+      }
+    }.toolbar { EditButton() }
+  }
+}
