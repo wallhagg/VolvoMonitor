@@ -26,6 +26,7 @@ import UserNotifications
             if ProcessInfo.processInfo.arguments.contains("-MonitorDemoSmoke"),
               vm.demo, !vm.running, vm.history.isEmpty
             {
+              await vm.verifyDemoCheck()
               vm.toggle()
             }
           }
@@ -116,7 +117,17 @@ struct SettingsView: View {
             Text("Wi-Fi").tag(Mode.wifi)
           }.pickerStyle(.segmented)
           if !vm.demo { adapter }
-        }.disabled(vm.running)
+        }.disabled(vm.running || vm.testing)
+        Section {
+          NavigationLink {
+            ConnectionCheckView(vm: vm)
+          } label: {
+            Label(vm.l("connectionTest"), systemImage: "checklist")
+          }
+          if let issue = vm.configurationIssue {
+            Label(vm.l(issue.rawValue), systemImage: "exclamationmark.triangle").font(.footnote)
+          }
+        }
         Section(vm.l("dashboard")) {
           NavigationLink(vm.l("tiles")) { Tiles(vm: vm, widget: false) }
           NavigationLink("CarPlay · ★") { Tiles(vm: vm, widget: true) }
@@ -175,7 +186,15 @@ struct SettingsView: View {
     }
   }
   @ViewBuilder private var adapter: some View {
-    Button(vm.l("search")) { vm.discover() }
+    if vm.discovering {
+      HStack {
+        ProgressView()
+        Button(vm.l("stopSearch")) { vm.endDiscovery() }
+      }
+    } else {
+      Button(vm.l("search")) { vm.discover() }
+    }
+    if let message = vm.discoveryMessage { Text(vm.l(message)).font(.footnote) }
     if vm.p.mode == .ble {
       Picker("GATT", selection: $vm.p.profile) {
         ForEach(GATT.profiles.indices, id: \.self) { i in Text(GATT.profiles[i].service).tag(i) }
@@ -190,15 +209,23 @@ struct SettingsView: View {
       }
     } else {
       ForEach(vm.services, id: \.self) { address in
-        Button(address.debugDescription) { vm.endpoint = address }
+        Button(address.debugDescription) {
+          vm.endpoint = address
+          vm.endDiscovery()
+        }
       }
       if let endpoint = vm.endpoint {
         Text(endpoint.debugDescription)
         Button("IPv4") { vm.endpoint = nil }
       } else {
         TextField("IPv4", text: $vm.p.host).keyboardType(.numbersAndPunctuation)
-        TextField("TCP", value: $vm.p.port, format: .number.grouping(.never)).keyboardType(
-          .numberPad)
+        TextField(
+          "TCP",
+          text: Binding(
+            get: { vm.p.port == 0 ? "" : String(vm.p.port) },
+            set: { text in vm.p.port = Int(text) ?? 0 }
+          )
+        ).keyboardType(.numberPad)
       }
     }
     Text(vm.l("trusted")).font(.caption)

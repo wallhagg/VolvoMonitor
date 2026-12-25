@@ -20,7 +20,7 @@ from pathlib import Path
 import json, sqlite3, sys, time
 directory = Path(sys.argv[1]) / "Library/Application Support"
 last = "no simulation store"
-for _ in range(90):
+for _ in range(110):
     time.sleep(2)
     for store in directory.rglob("*.store"):
         try:
@@ -36,7 +36,7 @@ for _ in range(90):
         burns = {b["result"] for t in trips for b in t["burns"]}
         codes = {f["code"] for t in trips for f in t["faults"]}
         last = f"{store.name}, {len(trips)} sessions, {len(samples)} samples, {burns}, {codes}"
-        if len(trips) >= 2 and all(t["demo"] and t["closed"] for t in trips):
+        if len(trips) == 2 and all(t["demo"] and t["closed"] for t in trips):
             assert {"finished", "interrupted"} <= burns, last
             assert "P0401" in codes and any(s["gap"] for s in samples), last
             scans = [s for trip in trips for s in trip.get("scans", [])]
@@ -53,7 +53,7 @@ for _ in range(90):
             assert all("vehicleReport" not in trip for trip in trips), last
             metrics = {k for sample in samples for k in sample["values"] if isinstance(k,str)}
             assert {"boostActual","boostTarget","boostDeviation","egt1","egt4","intervalMinutes"} <= metrics, metrics
-            print(f"::notice::iOS 26 simulator confirmed demo and SwiftData: {last}")
+            print(f"::notice::iOS 26 simulator confirmed OBD check, demo and SwiftData: {last}")
             sys.exit(0)
 raise SystemExit("Simulator error: " + last)
 PY

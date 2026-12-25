@@ -6,7 +6,16 @@ import Network
   @Published var p: Preferences {
     didSet {
       UserDefaults.standard.set(try? JSONEncoder().encode(p), forKey: "settings")
+      if oldValue.mode != p.mode || oldValue.profile != p.profile
+        || oldValue.bluetooth != p.bluetooth
+        || oldValue.host != p.host || oldValue.port != p.port
+      {
+        clearCheck()
+      }
       if oldValue.mode != p.mode {
+        devices = [:]
+        services = []
+        discoveryMessage = nil
         stop()
         endpoint = nil
         load()
@@ -30,7 +39,19 @@ import Network
   @Published var trip: Trip?
   @Published var devices = [UUID: String]()
   @Published var services = [NWEndpoint]()
-  @Published var endpoint: NWEndpoint?
+  @Published var endpoint: NWEndpoint? {
+    didSet { if endpoint != oldValue { clearCheck() } }
+  }
+  @Published private(set) var check: ConnectionCheck?
+  @Published private(set) var discovering = false
+  @Published private(set) var discoveryMessage: String?
+  private var checkTask: Task<Void, Never>?
+  private var checkLink: Transport?
+  private var checkToken: UUID?
+  var testing: Bool { check != nil && check?.result == nil }
+  var configurationIssue: AdapterSettings.Issue? {
+    AdapterSettings.issue(p, serviceSelected: endpoint != nil, profiles: GATT.profiles.indices)
+  }
   @Published var problem = false
   private var draft: DTCScan?
   var scanHistory: [DTCScan] {
@@ -103,21 +124,103 @@ import Network
       return nil
     }
   }
-  func discover() {
+  func startCheck() {
+    guard !running, !testing, configurationIssue == nil else { return }
     endDiscovery()
+    let token = UUID()
+    let settings = p
+    let address = endpoint
+    checkToken = token
+    check = ConnectionCheck(mode: settings.mode)
+    checkTask = Task {
+      guard checkToken == token, !Task.isCancelled else { return }
+      defer {
+        if checkToken == token {
+          checkLink?.close()
+          checkLink = nil
+          checkTask = nil
+          checkToken = nil
+        }
+      }
+      do {
+        let channel: Channel
+        if settings.mode == .demo {
+          channel = Channel(DemoCheckAdapter())
+        } else {
+          let transport = Transport()
+          checkLink = transport
+          try await transport.open(settings, endpoint: address)
+          try Task.checkCancellation()
+          channel = Channel(transport)
+        }
+        let result = try await ConnectionCheck.run(channel, mode: settings.mode) { snapshot in
+          if self.checkToken == token { self.check = snapshot }
+        }
+        if checkToken == token { check = result }
+      } catch {
+        if checkToken == token { check?.fail(error) }
+      }
+    }
+  }
+
+  #if targetEnvironment(simulator)
+    // Invoked only by the simulator smoke test on an empty demo store.
+    func verifyDemoCheck() async {
+      guard demo, !running, history.isEmpty else { return }
+      startCheck()
+      precondition(testing)
+      cancelCheck()
+      precondition(check?.result == .checkCancelled && !testing)
+      startCheck()
+      await checkTask?.value
+      precondition(check?.result == .checkLimited && check?.mode == .demo)
+      precondition(check?.outcomes["outlet"] == .missingField && check?.values[.rpm] == 800)
+      precondition(!testing && !connected && checkLink == nil && values.isEmpty)
+      precondition(history.isEmpty && trip == nil && !running)
+    }
+  #endif
+
+  func cancelCheck() {
+    guard testing else { return }
+    checkToken = nil
+    checkTask?.cancel()
+    checkTask = nil
+    checkLink?.close()
+    checkLink = nil
+    check?.fail(CancellationError())
+  }
+  func clearCheck() {
+    cancelCheck()
+    check = nil
+  }
+  func discover() {
+    guard !running, !testing, !demo else { return }
+    endDiscovery()
+    discoveryMessage = nil
+    discovering = true
     devices = [:]
     services = []
     let s = Transport()
     scanner = s
     s.onDevice = { [weak self] id, name in self?.devices[id] = name }
     s.onService = { [weak self] list in self?.services = list }
+    s.onDiscoveryFailure = { [weak self] failure in
+      guard let self else { return }
+      self.endDiscovery()
+      var diagnostic = ConnectionCheck(mode: self.p.mode)
+      diagnostic.fail(failure)
+      self.discoveryMessage = diagnostic.reason
+    }
     if p.mode == .ble { s.scan() } else { s.browse() }
     Task { [weak self, weak s] in
       try? await Task.sleep(for: .seconds(20))
-      if self?.scanner === s { self?.endDiscovery() }
+      guard let self, let s, self.scanner === s else { return }
+      self.endDiscovery()
+      if self.devices.isEmpty && self.services.isEmpty { self.discoveryMessage = "nothingFound" }
     }
   }
   func endDiscovery() {
+    discovering = false
     scanner?.close()
     scanner = nil
   }
@@ -126,11 +229,13 @@ import Network
       stop()
       return
     }
+    guard !testing, configurationIssue == nil else { return }
     guard store != nil else {
       problem = true
       return
     }
     endDiscovery()
+    clearCheck()
     running = true
     state = "connecting"
     let token = UUID()
@@ -351,6 +456,10 @@ import Network
         scanPending = false
         if let failure = error as? LinkError {
           switch failure {
+          case .bluetoothDenied: state = "bluetoothDenied"
+          case .bluetoothOff: state = "bluetoothOff"
+          case .bleUnavailable: state = "bleUnavailable"
+          case .profileMismatch: state = "invalidProfile"
           case .incompatible: state = "incompatible"
           case .malformed: state = "badReply"
           default: state = "retry"

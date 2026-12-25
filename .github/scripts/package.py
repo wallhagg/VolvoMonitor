@@ -32,7 +32,7 @@ def package(root):
     app = products / "Release-iphoneos/VolvoMonitor.app"
     if not app.is_dir():
         raise FileNotFoundError(f"{app} unavailable. Products: {list(products.glob('*/*.app'))}")
-    target = root / "VolvoMonitor-1.3-unsigned.ipa"
+    target = root / "VolvoMonitor-1.4-unsigned.ipa"
     prefix = "Payload/VolvoMonitor.app/"
     with zipfile.ZipFile(target, "w", zipfile.ZIP_DEFLATED) as archive:
         for path in sorted(app.rglob("*")):
@@ -45,7 +45,7 @@ def package(root):
         ids = []
         for bundle in (prefix, prefix + "PlugIns/MonitorWidgets.appex/"):
             info = plistlib.loads(archive.read(bundle + "Info.plist"))
-            if (info["CFBundleShortVersionString"], info["CFBundleVersion"]) != ("1.3", "4"):
+            if (info["CFBundleShortVersionString"], info["CFBundleVersion"]) != ("1.4", "5"):
                 raise ValueError(f"{bundle} version mismatch")
             ids.append(info["CFBundleIdentifier"])
             binary = bundle + info["CFBundleExecutable"]

@@ -1,6 +1,7 @@
 import Foundation
 
 enum LinkError: Error {
+  case bluetoothOff, bluetoothDenied, bleUnavailable, profileMismatch
   case notAdvertised, denied, busy, timeout, lost, malformed, incompatible, unsupported
 }
 
@@ -104,7 +105,7 @@ struct Transmission {
   }
 
   @discardableResult
-  func initialize() async throws -> Set<Int> {
+  func initialize(onAdapterReady: () -> Void = {}) async throws -> Set<Int> {
     guard !started else { throw LinkError.denied }
     started = true
     for command in Request.setup {
@@ -121,6 +122,7 @@ struct Transmission {
         guard lines[0] == "OK" else { throw LinkError.incompatible }
       }
     }
+    onAdapterReady()
     var supported = Set<Int>()
     for base in Request.pages {
       if base != 0 && !supported.contains(base) { break }

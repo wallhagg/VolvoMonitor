@@ -1,8 +1,16 @@
-# Volvo Monitor 1.3
+# Volvo Monitor 1.4
 
 Natywny projekt SwiftUI dla iPhone’a z iOS 26. Profil docelowy to Volvo V40 II, 2012, 2.0 D4 177 KM, pięć cylindrów. Języki polski i angielski. Brak konta, serwera, reklam i zewnętrznych bibliotek. Aplikacja niezależna od producenta samochodu.
 
 **Status projektu** — kod aplikacji, widżetów i testów jest dostępny. Kompilację aplikacji i widżetów sprawdzono w Xcode na macOS, logikę także na Linuksie. Działanie na drodze, zgodność ECU, BLE, Wi-Fi i CarPlay wymagają prób na sprzęcie. Nie używaj jako jedynego przyrządu diagnostycznego.
+
+## Test połączenia OBD w wersji 1.4
+
+Wybierz **Pulpit → Test połączenia OBD** albo otwórz test w **Ustawieniach**. Na początek użyj trybu DEMO. W tym przykładzie aplikacja odczyta 800 rpm oraz temperaturę przed DPF. Sterownik symulowany nie zgłasza pola temperatury za filtrem. Pojawi się informacja o ograniczonym dostępie do danych.
+
+Przed testem z autem przeczytaj [procedurę prób](TESTING.md). Zatrzymaj monitorowanie, wybierz własny adapter BLE i profil GATT lub sieć Wi-Fi i adres adaptera. Wybierz **Rozpocznij test**. Aplikacja sprawdza łącze, konfigurację ELM327, mapę parametrów, obroty i dostępność czterech pól DPF. Przy 0 rpm kończy próbę po odczycie obrotów. Brak standardowego pola nie przesądza o sprawności filtra.
+
+Próba kończy się rozłączeniem. Możesz ją też anulować. Nie uruchamia zapisu jazdy. Wynik pozostaje w pamięci do rozpoczęcia monitorowania, kolejnej próby, zmiany konfiguracji połączenia lub zamknięcia procesu. **Udostępnij wynik testu JSON** przekazuje informacje o dostępności bez wartości czujników, czasu ani identyfikatorów. Odrębny pełny raport ECU zawiera więcej danych.
 
 ## Historia skanów DTC w wersji 1.3
 

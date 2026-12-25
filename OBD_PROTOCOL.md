@@ -18,6 +18,10 @@ Request ma prywatny konstruktor i zamknięte listy. Zapis do CBPeripheral lub NW
 
 ATZ wymaga identyfikacji ELM327, reszta konfiguracji odpowiedzi OK. Sterownik silnika odpowiada na 7E8. Używany jest domyślny funkcjonalny nagłówek OBD adaptera w protokole 6 (typowo 7DF). Nie wysyłamy własnych ramek surowych. Przepływem ISO-TP steruje adapter. Oczekiwany format to nagłówek, PCI i bajty bez oddzielnego pola DLC. Przykład `7E8 04 41 0C 1A F8` daje 1726 rpm. Wiele ramek wymaga zgodności długości oraz sekwencji od 21 z zawijaniem. Niekompletne ramki, mieszane ECU, obce PID, negatywne odpowiedzi lub wiele promptów są odrzucane. DTC na CAN wymagają licznika kodów. Odczyt błędów dotyczy ECU silnika, nie wszystkich modułów Volvo.
 
+## Test jednorazowy
+
+Test używa takiej samej konfiguracji, kolejnych map dostępności, filtra odpowiedzi i czasów jak kanał monitorowania. Wysyła 010C raz. Tylko przy dodatnich obrotach odpytuje jednokrotnie dostępne 018B, 017A oraz 017C w tej kolejności. Rozróżnia brak PID w mapie, brak pola w odpowiedzi, NO DATA i błąd formatu. Nieprawidłowa ramka kończy próbę. Przy rezygnacji użytkownika, opuszczeniu widoku lub przejściu aplikacji do tła połączenie testowe jest zamykane.
+
 ## Harmonogram
 
 Jedno oczekujące zapytanie, odstęp co najmniej 250 ms, priorytet RPM około 2 s. Pozostałe wartości mają preferowane minima od 1 do 10 s. Wszystkie pola jednego PID są wspólne. Diagnostyka po rozpoczęciu sesji, potem co około 180 s lub na żądanie, po jednym odczycie na sekundę. Brak zadanego tempa gwarantowanego. PID bez danych jest pomijany do ponownego połączenia. Brak RPM uniemożliwia bezpieczne monitorowanie.

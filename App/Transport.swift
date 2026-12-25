@@ -21,6 +21,14 @@ final class Transport: NSObject, Adapter, @preconcurrency CBCentralManagerDelega
   private var output: CBCharacteristic?
   private var socket: NWConnection?
   private var ready = false, failed = false, scanning = false
+  private var failure = LinkError.lost
+  var onDiscoveryFailure: ((LinkError) -> Void)?
+  private func fail(_ issue: LinkError) {
+    guard !failed else { return }
+    failure = issue
+    failed = true
+    onDiscoveryFailure?(issue)
+  }
   private var target: UUID?
   private var profile = GATT.profiles[0]
   private var prompt = Prompt()
@@ -35,6 +43,9 @@ final class Transport: NSObject, Adapter, @preconcurrency CBCentralManagerDelega
     b.browseResultsChangedHandler = { [weak self] results, _ in
       Task { @MainActor in self?.onService?(results.map(\.endpoint)) }
     }
+    b.stateUpdateHandler = { [weak self] state in
+      if case .failed = state { Task { @MainActor in self?.fail(.lost) } }
+    }
     b.start(queue: .main)
   }
   func scan() {
@@ -43,6 +54,10 @@ final class Transport: NSObject, Adapter, @preconcurrency CBCentralManagerDelega
   }
   func open(_ p: Preferences, endpoint: NWEndpoint?) async throws {
     guard p.mode != .demo else { throw LinkError.denied }
+    guard
+      AdapterSettings.issue(p, serviceSelected: endpoint != nil, profiles: GATT.profiles.indices)
+        == nil
+    else { throw LinkError.incompatible }
     if p.mode == .ble {
       guard let id = p.bluetooth, GATT.profiles.indices.contains(p.profile) else {
         throw LinkError.incompatible
@@ -70,6 +85,7 @@ final class Transport: NSObject, Adapter, @preconcurrency CBCentralManagerDelega
       socket = conn
       conn.stateUpdateHandler = { [weak self] state in
         Task { @MainActor in
+          guard self?.failed == false else { return }
           switch state {
           case .ready:
             self?.ready = true
@@ -101,8 +117,13 @@ final class Transport: NSObject, Adapter, @preconcurrency CBCentralManagerDelega
     guard !failed else { return }
     if central.state == .poweredOn {
       if scanning { scan() } else { beginBLE() }
-    } else if central.state != .unknown && central.state != .resetting {
-      failed = true
+    } else {
+      switch central.state {
+      case .poweredOff: fail(.bluetoothOff)
+      case .unauthorized: fail(.bluetoothDenied)
+      case .unsupported: fail(.bleUnavailable)
+      default: break
+      }
     }
   }
   func centralManager(
@@ -117,6 +138,7 @@ final class Transport: NSObject, Adapter, @preconcurrency CBCentralManagerDelega
     }
   }
   func centralManager(_ central: CBCentralManager, didConnect device: CBPeripheral) {
+    guard !failed, device === radio else { return }
     device.discoverServices([CBUUID(string: profile.service)])
   }
   func centralManager(
@@ -126,10 +148,11 @@ final class Transport: NSObject, Adapter, @preconcurrency CBCentralManagerDelega
     _ central: CBCentralManager, didDisconnectPeripheral device: CBPeripheral, error: Error?
   ) { failed = true }
   func peripheral(_ device: CBPeripheral, didDiscoverServices error: Error?) {
+    guard !failed, device === radio else { return }
     guard error == nil,
       let s = device.services?.first(where: { $0.uuid == CBUUID(string: profile.service) })
     else {
-      failed = true
+      fail(.profileMismatch)
       return
     }
     device.discoverCharacteristics(nil, for: s)
@@ -137,13 +160,14 @@ final class Transport: NSObject, Adapter, @preconcurrency CBCentralManagerDelega
   func peripheral(
     _ device: CBPeripheral, didDiscoverCharacteristicsFor service: CBService, error: Error?
   ) {
+    guard !failed, device === radio else { return }
     guard error == nil,
       let tx = service.characteristics?.first(where: { $0.uuid == CBUUID(string: profile.tx) }),
       !tx.properties.intersection([.write, .writeWithoutResponse]).isEmpty,
       let rx = service.characteristics?.first(where: { $0.uuid == CBUUID(string: profile.rx) }),
       !rx.properties.intersection([.notify, .indicate]).isEmpty
     else {
-      failed = true
+      fail(.profileMismatch)
       return
     }
     output = tx
@@ -153,13 +177,19 @@ final class Transport: NSObject, Adapter, @preconcurrency CBCentralManagerDelega
     _ device: CBPeripheral, didUpdateNotificationStateFor characteristic: CBCharacteristic,
     error: Error?
   ) {
+    guard !failed, device === radio, characteristic.uuid == CBUUID(string: profile.rx) else {
+      return
+    }
     ready = error == nil && characteristic.isNotifying
-    if !ready { failed = true }
+    if !ready { fail(.profileMismatch) }
   }
   func peripheral(
     _ device: CBPeripheral, didUpdateValueFor characteristic: CBCharacteristic, error: Error?
   ) {
-    guard error == nil, let bytes = characteristic.value else {
+    guard !failed, device === radio else { return }
+    guard error == nil, characteristic.uuid == CBUUID(string: profile.rx),
+      let bytes = characteristic.value
+    else {
       failed = true
       return
     }
@@ -174,6 +204,7 @@ final class Transport: NSObject, Adapter, @preconcurrency CBCentralManagerDelega
     socket?.receive(minimumIncompleteLength: 1, maximumLength: 4096) {
       [weak self] data, _, done, error in
       Task { @MainActor in
+        guard self?.failed == false else { return }
         if let data { self?.feed(data) }
         if done || error != nil { self?.failed = true } else { self?.listen() }
       }
@@ -184,13 +215,13 @@ final class Transport: NSObject, Adapter, @preconcurrency CBCentralManagerDelega
       failed = true
       return
     }
-    do { response = try prompt.receive(data) } catch { failed = true }
+    do { response = try prompt.receive(data) } catch { fail(.malformed) }
   }
   private func until(_ seconds: Int, _ complete: () -> Bool) async throws {
     let end = ContinuousClock.now + .seconds(seconds)
     while true {
       try Task.checkCancellation()
-      guard !failed else { throw LinkError.lost }
+      guard !failed else { throw failure }
       guard ContinuousClock.now < end else { throw LinkError.timeout }
       if complete() { return }
       try await Task.sleep(for: .milliseconds(40))
@@ -224,6 +255,7 @@ final class Transport: NSObject, Adapter, @preconcurrency CBCentralManagerDelega
   }
   func close() {
     failed = true
+    onDiscoveryFailure = nil
     onDevice = nil
     onService = nil
     ready = false

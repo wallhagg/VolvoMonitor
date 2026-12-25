@@ -29,6 +29,10 @@ Monitor tworzy nowy DTCScan dla każdego odczytu. Po każdej odpowiedzi zapisuje
 
 Wczytanie magazynu usuwa szczegółowe skany starsze niż okres retencji. Zachowane zostają kody wykryte w sesji. Zbiorczy JSON historii zawiera zachowane skany, a dotychczasowy CSV podsumowuje kody sesji i jej ostatnią ramkę. Dedykowany JSON skanu zawiera tylko wyniki kategorii, czasy, kody i odczyty ramki z jednostkami. Historia pojazdu jest wspólna dla BLE i Wi-Fi. Użytkownik wybiera skany tego samego auta. Tryb demo korzysta z osobnego magazynu.
 
+## Jednorazowa próba łącza
+
+Monitor rozdziela wyszukiwanie, test połączenia i monitorowanie. Test tworzy osobny Channel z Transport albo DemoCheckAdapter. Identyfikator próby chroni wynik przed spóźnionymi odpowiedziami po anulowaniu. Callback po konfiguracji ELM rozdziela etap adaptera i etap odczytu map PID. Model ConnectionCheck przechowuje tylko próbkę z bieżącego testu. Wartości i status flagi są wyłączone z CodingKeys. Test nie zapisuje próbek w SwiftData ani nie publikuje odczytów w widżetach. Raport możliwości zawiera tylko tryb, etap, wynik, ewentualny powód, liczbę obsługiwanych PID aplikacji i wyniki pól.
+
 ## Rozbudowa
 
 Nowe adaptery dodawaj jako GATT z osobnymi UUID usługi, zapisu i odbioru. Nowy silnik wymaga odrębnego zestawu udokumentowanych odczytów, identyfikacji ECU i testów odpowiedzi. Nie rozszerzaj otwarcie zakresu usług. Nie przyjmuj ciągów poleceń z konfiguracji. Przed zmianą typów Codable zapewnij migrację i test odczytu starszych archiwów.

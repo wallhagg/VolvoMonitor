@@ -15,6 +15,8 @@ Przegląd kodu aplikacji, testy symulowanego adaptera i kontrola formatu odpowie
 
 8. Wersja 1.3 rozdziela wyniki według kategorii. DTCScan.next wybiera zapytania ze stałych list Request.faults i Request.frozen. Po braku, błędzie lub zerowym kodzie ramki 00 omija dalsze odczyty ramki. Skan historyczny nie trafia do kolejki wysyłki. Porównanie pomija kategorię przy braku dwóch poprawnych odpowiedzi. Wynik kodów jest niezależny od dostępności ramki 00. Demo przetwarza syntetyczne odpowiedzi w pamięci, bez sprzętu.
 
+9. Test 1.4 korzysta z istniejącego Channel i tej samej zamkniętej listy. Po inicjalizacji sprawdza wyłącznie 010C, 018B, 017A i 017C zgodnie z mapą ECU. Pomija DPF przy 0 rpm. Nie pobiera DTC, Freeze Frame, kalibracji ani VIN. Nie ponawia próby po błędzie. Tryb demonstracyjny używa wyłącznie odpowiedzi w pamięci. Sprawdzenie zakresu adresu dotyczy ręcznie wpisanego IPv4. Wybór usługi Bonjour wymaga rozpoznania własnego urządzenia przez użytkownika.
+
 ## Znalezione ryzyka i zmiany
 
 - Wcześniej wyłącznie kolejka uwzględniała bitmapy. Dodatkową blokadę wprowadzono w samym kanale. Transport przyjmuje wyłącznie pakiet utworzony przez kanał.

@@ -1,5 +1,11 @@
 # Zmiany
 
+## 1.4 (5)
+
+- Jednorazowy test BLE lub Wi-Fi z pulpitu i ustawień, etapy ELM327 i ECU, przerwanie przy 0 rpm oraz wynik dla każdego sprawdzanego pola DPF.
+- Walidacja ręcznego adresu IPv4 i portu TCP oraz wyboru BLE przed połączeniem. Możliwość przerwania wyszukiwania i komunikaty o problemach Bluetooth.
+- Ograniczony raport JSON bez wartości pomiarów i identyfikatorów. Osobny przykład w DEMO i test anulowania na symulatorze.
+
 ## 1.3 (4)
 
 - Historia i wyszukiwanie skanów DTC, porównanie dwóch odczytów według kategorii oraz eksport pojedynczego skanu do JSON.

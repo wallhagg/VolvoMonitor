@@ -21,6 +21,17 @@ struct Dashboard: View {
             Spacer()
             Button(vm.l(vm.running ? "stop" : "connect")) { vm.toggle() }
               .buttonStyle(.glassProminent)
+              .disabled(!vm.running && (vm.testing || vm.configurationIssue != nil))
+          }
+          if let issue = vm.configurationIssue {
+            Label(vm.l(issue.rawValue), systemImage: "gearshape").font(.footnote)
+          }
+          if !vm.running {
+            NavigationLink {
+              ConnectionCheckView(vm: vm)
+            } label: {
+              Label(vm.l("connectionTest"), systemImage: "checklist").font(.subheadline)
+            }
           }
           HStack {
             Image(systemName: "aqi.medium").font(.title)
