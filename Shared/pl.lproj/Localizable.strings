@@ -211,7 +211,7 @@
 "checkLimitNote" = "Sprawdź wynik przy każdym polu. Brak standardowego odczytu nie potwierdza usterki filtra.";
 "checkSamples" = "Odczyty z testu";
 "checkShare" = "Udostępnij wynik testu JSON";
-"checkPrivacy" = "Raport zawiera tryb, etap, wynik, liczbę zgłoszonych PID i dostępność pól. Przy błędzie pokazuje też krok, znaną usługę GATT i polecenie, jeśli są dostępne. Pomija pomiary, daty, ramki i identyfikatory urządzeń.";
+"checkPrivacy" = "Raport zawiera tryb, etap, wynik, liczbę zgłoszonych PID i dostępność pól. Dla BLE podaje wybrany i wykryte profile GATT oraz liczbę pozostałych usług. Przy błędzie może zawierać etap i polecenie. Pomija pomiary, daty, ramki i identyfikatory urządzeń.";
 "chooseBLE" = "Wybierz adapter BLE w Ustawieniach.";
 "invalidProfile" = "Sprawdź profil GATT adaptera w Ustawieniach.";
 "invalidAddress" = "W Ustawieniach wpisz prywatny adres IPv4 adaptera, np. 192.168.0.10.";
@@ -312,7 +312,7 @@
 "notificationError" = "Nie udało się wykonać tej czynności. Sprawdź ustawienia powiadomień iOS.";
 
 "autoGATT" = "Automatycznie";
-"autoGATTNote" = "Automatyczny wybór sprawdza usługi FFF0, FFE0 i Nordic UART tylko na wybranym urządzeniu. Zamknij inne aplikacje korzystające z adaptera.";
+"autoGATTNote" = "Dla IOS-Vlink wybierz Automatycznie. Aplikacja sprawdzi dostępne profile, w tym 18F0 i E7810A71, tylko na wybranym urządzeniu. Zamknij inne aplikacje korzystające z adaptera.";
 "bleLookup" = "Wyszukiwanie wybranego adaptera BLE";
 "bleConnecting" = "Łączenie z adapterem BLE";
 "bleServices" = "Wykrywanie usług BLE";
@@ -324,3 +324,10 @@
 "adapterBusy" = "Adapter nie jest gotowy do wysłania zapytania.";
 "previousAttempt" = "Ostatnia nieudana próba";
 "lastRequest" = "Polecenie";
+
+"detectedGATT" = "Wykryte profile";
+"tryAutoGATT" = "Wybrany profil nie pasuje do usług urządzenia. Wybierz Ustawienia → BLE → GATT → Automatycznie, a następnie powtórz test.";
+"noKnownGATT" = "Połączono przez BLE, ale urządzenie nie udostępniło żadnej obsługiwanej usługi. Sprawdź, czy wybrano właściwy adapter i czy obsługuje tryb BLE.";
+"ambiguousGATT" = "Adapter udostępnia kilka kopii tej samej usługi. Nie można jednoznacznie wybrać kanału.";
+"missingGATTChannels" = "Znaleziono usługę BLE, ale nie udało się potwierdzić kanału zapisu i odbioru dla wybranego profilu.";
+"gattSubscriptionFailed" = "Nie udało się włączyć odbioru danych BLE. Zamknij inne aplikacje OBD i ponów test.";

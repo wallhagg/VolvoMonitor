@@ -25,6 +25,8 @@ Przegląd kodu aplikacji, testy symulowanego adaptera i kontrola formatu odpowie
 
 13. Poprawka 1.7.1 nie rozszerza listy poleceń, dozwolonych usług GATT ani adresów ECU. Wybór urządzenia wymaga działania użytkownika. Po połączeniu automatyczny dobór kanałów ogranicza się do trzech dotychczasowych profili. Nie wykonuje prób zapisu na nieznanych charakterystykach. Raport nieudanej próby obejmuje nazwę kroku, stały identyfikator znanej usługi i polecenie z listy aplikacji. Nie zapisuje nazwy urządzenia ani surowej odpowiedzi.
 
+14. Wersja 1.7.2 rozszerza listę profili transportu BLE o dwa zestawy stałych UUID opisane w OBD_PROTOCOL.md. Wykrywanie typów usług dotyczy tylko wybranego urządzenia. Dopasowanie po samej nazwie, dowolnym kanale zapisu lub fragmencie identyfikatora jest niedozwolone. Nie ma prób wysyłania danych do nieznanych usług. Zachowano listę zapytań, weryfikację ELM327, bitmapy i filtr adresu ECU. Eksport testu zawiera wyłącznie znane typy usług oraz licznik innych usług, bez identyfikatora urządzenia.
+
 ## Znalezione ryzyka i zmiany
 
 - Wcześniej wyłącznie kolejka uwzględniała bitmapy. Dodatkową blokadę wprowadzono w samym kanale. Transport przyjmuje wyłącznie pakiet utworzony przez kanał.

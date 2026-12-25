@@ -70,6 +70,18 @@ struct ConnectionCheck: Encodable {
   }
 
   var hint: String {
+    if reason == "invalidProfile", let detail = link {
+      if detail.step == .bleServices, let discovery = detail.discovery {
+        if discovery.requested != "automatic", !discovery.detected.isEmpty,
+          !discovery.detected.contains(discovery.requested)
+        {
+          return "tryAutoGATT"
+        }
+        return discovery.detected.isEmpty ? "noKnownGATT" : "ambiguousGATT"
+      }
+      if detail.step == .bleChannels { return "missingGATTChannels" }
+      if detail.step == .bleSubscribe { return "gattSubscriptionFailed" }
+    }
     if link?.step == .adapterWrite && mode == .ble { return "checkBLEHelp" }
     if let command = link?.command, !command.hasPrefix("AT") { return "checkVehicleHelp" }
     switch stage {
@@ -103,10 +115,11 @@ struct ConnectionCheck: Encodable {
   }
 
   @MainActor static func run(
-    _ channel: Channel, mode: Mode,
+    _ channel: Channel, mode: Mode, openedLink: LinkDetail? = nil,
     progress: (ConnectionCheck) -> Void
   ) async throws -> ConnectionCheck {
     var check = ConnectionCheck(mode: mode)
+    if mode == .ble, openedLink?.step == .bleReady { check.link = openedLink }
     try Task.checkCancellation()
     check.stage = .checkELM
     progress(check)

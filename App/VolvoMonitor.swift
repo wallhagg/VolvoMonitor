@@ -192,7 +192,9 @@ struct SettingsView: View {
     if vm.p.mode == .ble {
       Picker("GATT", selection: $vm.p.gattSelection) {
         Text(vm.l("autoGATT")).tag(-1)
-        ForEach(GATT.profiles.indices, id: \.self) { i in Text(GATT.profiles[i].service).tag(i) }
+        ForEach(GATT.profiles.indices, id: \.self) { i in
+          Text(GATT.title(GATT.profiles[i].service)).tag(i)
+        }
       }
       Text(vm.l("autoGATTNote")).font(.footnote).foregroundStyle(.secondary)
       Text(vm.p.name.isEmpty ? vm.l("select") : vm.p.name)

@@ -22,6 +22,7 @@ final class Transport: NSObject, Adapter, @preconcurrency CBCentralManagerDelega
   private var target: UUID?
   private var candidates = [GATT]()
   private var probing: CBService?
+  private var probingProfile: GATT?
   private var input: CBCharacteristic?
   private var stream = AdapterStream()
   private var lastStartupData = ContinuousClock.now
@@ -150,7 +151,9 @@ final class Transport: NSObject, Adapter, @preconcurrency CBCentralManagerDelega
   func centralManager(_ central: CBCentralManager, didConnect device: CBPeripheral) {
     guard !failed, device === radio else { return }
     phase(.bleServices)
-    device.discoverServices(candidates.map { CBUUID(string: $0.service) })
+    // Enumerate service types only on the chosen peripheral. Never probe an
+    // unknown service for characteristics or write to an unrecognised channel.
+    device.discoverServices(nil)
   }
   func centralManager(
     _ central: CBCentralManager, didFailToConnect device: CBPeripheral, error: Error?
@@ -164,15 +167,22 @@ final class Transport: NSObject, Adapter, @preconcurrency CBCentralManagerDelega
       fail(.lost)
       return
     }
+    detail.discovery = GATT.Discovery(
+      candidates: candidates,
+      services: (device.services ?? []).map { $0.uuid.uuidString })
     tryNextService(device)
   }
   private func tryNextService(_ device: CBPeripheral) {
     probing = nil
+    probingProfile = nil
+    let services = device.services ?? []
+    let ids = services.map { $0.uuid.uuidString }
     while !candidates.isEmpty {
       let profile = candidates.removeFirst()
-      let matches = device.services?.filter { $0.uuid == CBUUID(string: profile.service) } ?? []
-      guard matches.count == 1, let service = matches.first else { continue }
+      guard let index = profile.serviceIndex(in: ids) else { continue }
+      let service = services[index]
       probing = service
+      probingProfile = profile
       detail.service = profile.service
       phase(.bleChannels)
       device.discoverCharacteristics(nil, for: service)
@@ -195,7 +205,7 @@ final class Transport: NSObject, Adapter, @preconcurrency CBCentralManagerDelega
         writable: !c.properties.intersection([.write, .writeWithoutResponse]).isEmpty,
         notifiable: !c.properties.intersection([.notify, .indicate]).isEmpty)
     }
-    guard let profile = GATT.profiles.first(where: { $0.service == service.uuid.uuidString }),
+    guard let profile = probingProfile,
       let channels = profile.channels(in: attributes)
     else {
       tryNextService(device)

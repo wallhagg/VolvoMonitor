@@ -1,8 +1,12 @@
-# Volvo Monitor 1.7.1
+# Volvo Monitor 1.7.2
 
 Natywny projekt SwiftUI dla iPhone’a z iOS 26. Profil docelowy to Volvo V40 II, 2012, 2.0 D4 177 KM, pięć cylindrów. Języki polski i angielski. Brak konta, serwera, reklam i zewnętrznych bibliotek. Aplikacja niezależna od producenta samochodu.
 
 **Status projektu** — kod aplikacji, widżetów i testów jest dostępny. Kompilację aplikacji i widżetów sprawdzono w Xcode na macOS, logikę także na Linuksie. Działanie na drodze, zgodność ECU, BLE, Wi-Fi i CarPlay wymagają prób na sprzęcie. Nie używaj jako jedynego przyrządu diagnostycznego.
+
+## IOS-Vlink w wersji 1.7.2
+
+W **Ustawienia → BLE → GATT** wybierz **Automatycznie**, szczególnie jeśli w starszej wersji ręcznie wybrano FFF0. Wybierz własny adapter i wykonaj **Test połączenia OBD** na postoju zgodnie z instrukcją poniżej. Aplikacja rozpoznaje między innymi dwa warianty IOS-Vlink o usługach 18F0 oraz E7810A71. Nazwa urządzenia nie wystarcza do wyboru profilu. W teście sprawdzisz wykrytą usługę. Jeżeli test odczyta obroty i zgłosi ograniczoną dostępność DPF, wróć na pulpit i uruchom monitorowanie dostępnych pomiarów.
 
 ## Adapter BLE jest widoczny, ale nie ma pomiarów
 

@@ -29,7 +29,8 @@ struct Dashboard: View {
               .disabled(!vm.running && (vm.testing || vm.configurationIssue != nil))
           }
           if let service = vm.activeService {
-            Text("BLE · " + service).font(.caption.monospaced()).foregroundStyle(.secondary)
+            Text("BLE · " + GATT.title(service)).font(.caption.monospaced()).foregroundStyle(
+              .secondary)
           }
           if let failure = vm.lastLinkFailure {
             LinkFailureView(vm: vm, failure: failure)

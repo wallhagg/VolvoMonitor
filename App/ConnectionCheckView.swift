@@ -46,6 +46,9 @@ struct ConnectionCheckView: View {
           ForEach(ConnectionCheck.Stage.allCases, id: \.self) { stage in
             stageRow(stage, check)
           }
+          if check.result != .checkFailed, let service = check.link?.service {
+            LabeledContent("GATT", value: GATT.title(service))
+          }
           if let count = check.supportedCount {
             LabeledContent(vm.l("checkSupport"), value: "\(count) / \(Request.sensors.count)")
           }
@@ -136,7 +139,17 @@ struct LinkFailureView: View {
       if let detail = failure.link {
         Text(vm.l(detail.labelKey)).bold()
         if let service = detail.service {
-          Text("GATT · " + service).font(.caption.monospaced())
+          Text("GATT · " + GATT.title(service)).font(.caption.monospaced())
+        }
+        if let discovery = detail.discovery, detail.step == .bleServices {
+          let selected =
+            discovery.requested == "automatic" ? vm.l("autoGATT") : GATT.title(discovery.requested)
+          Text("GATT · " + selected)
+          if !discovery.detected.isEmpty {
+            Text(
+              vm.l("detectedGATT") + " · "
+                + discovery.detected.map(GATT.title).joined(separator: ", "))
+          }
         }
         if let command = detail.command {
           Text(vm.l("lastRequest") + " · " + command).font(.subheadline.monospaced())

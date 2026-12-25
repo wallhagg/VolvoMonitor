@@ -159,7 +159,9 @@ import Network
           try Task.checkCancellation()
           channel = Channel(transport)
         }
-        let result = try await ConnectionCheck.run(channel, mode: settings.mode) { snapshot in
+        let result = try await ConnectionCheck.run(
+          channel, mode: settings.mode, openedLink: checkLink?.detail
+        ) { snapshot in
           if self.checkToken == token { self.check = snapshot }
         }
         if checkToken == token { check = result }

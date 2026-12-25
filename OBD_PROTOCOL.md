@@ -18,11 +18,22 @@ Request ma prywatny konstruktor i zamknięte listy. Zapis do CBPeripheral lub NW
 
 ATZ wymaga identyfikacji ELM327, reszta konfiguracji odpowiedzi OK. Sterownik silnika odpowiada na 7E8. Używany jest domyślny funkcjonalny nagłówek OBD adaptera w protokole 6 (typowo 7DF). Nie wysyłamy własnych ramek surowych. Przepływem ISO-TP steruje adapter. Oczekiwany format to nagłówek, PCI i bajty bez oddzielnego pola DLC. Przykład `7E8 04 41 0C 1A F8` daje 1726 rpm. Wiele ramek wymaga zgodności długości oraz sekwencji od 21 z zawijaniem. Niekompletne ramki, mieszane ECU, obce PID, negatywne odpowiedzi lub wiele promptów są odrzucane. DTC na CAN wymagają licznika kodów. Odczyt błędów dotyczy ECU silnika, nie wszystkich modułów Volvo.
 
-## BLE w wersji 1.7.1
+## BLE
 
-Przy braku zapisanego urządzenia w pamięci CoreBluetooth skan szuka wyłącznie wybranego identyfikatora, bez wymogu reklamowania usługi. Automatyczny wybór sprawdza po kolei obecne usługi FFF0, FFE0 i Nordic UART. Wymaga jednoznacznego dopasowania obu charakterystyk do profilu oraz odpowiednich właściwości zapisu i powiadomień. Do żadnego innego kanału nie wysyła danych. Dla wcześniejszych ustawień z domyślną wartością 0 pierwszeństwo ma FFF0 w trybie automatycznym. Pozostałe dotychczasowe wybory pozostają ręczne.
+Przy braku zapisanego urządzenia w pamięci CoreBluetooth skan szuka wyłącznie wybranego identyfikatora, bez wymogu reklamowania usługi. Automatyczny wybór sprawdza po kolei obecne usługi FFF0, FFE0, Nordic UART, 18F0 i E7810A71. Wymaga jednoznacznego dopasowania obu charakterystyk do profilu oraz odpowiednich właściwości zapisu i powiadomień. Do żadnego innego kanału nie wysyła danych. Dla wcześniejszych ustawień z domyślną wartością 0 pierwszeństwo ma FFF0 w trybie automatycznym. Pozostałe dotychczasowe wybory pozostają ręczne.
 
 Dane BLE sprzed pierwszego zapisu są odrzucane, z limitem 4096 bajtów. Właściwa inicjalizacja nadal wymaga pełnej odpowiedzi na ATZ. Po znaku gotowości można odebrać spóźnione białe znaki ASCII. Dodatkowy znak gotowości lub treść poza odpowiedzią kończą komunikację. Przed parsowaniem 0100 aplikacja usuwa najwyżej jeden początkowy komunikat SEARCHING... i sprawdza dotychczasowe warunki dla wszystkich ramek.
+
+### Profile spotykane pod nazwą IOS-Vlink
+
+| Usługa | Zapis do adaptera | Odbiór odpowiedzi |
+|---|---|---|
+| 18F0 | 2AF1 | 2AF0 |
+| E7810A71-73AE-499D-8C15-FAA9AEF0C3F2 | BEF8D6C9-9C21-4C9E-B632-BD58C1009F9F | ta sama charakterystyka |
+
+Dla 18F0 sprawdzono [zapis pomiarów stanowiskowych Vgate iCar Pro BLE](https://github.com/SumedhSankhe/interceptor650-mfd/blob/30848a10855a6dd4e7b8dc8038350addf992f86f/docs/verification/obd/vgate-bench.md#ble-identification) i [tabelę kanałów OBD](https://github.com/Gnzlt/ESP32-S3-Touch-OBD2/blob/5496bea7337f73a3d9cad6525b446fa84f1dda00/main/ble/obd_link.c#L21-L26). Dla drugiego wariantu porównano [CanZE4iOS](https://github.com/fesch/CanZE4iOS/blob/ef5caeb861ca647a6ea4dcf93871e82a7ea32dce/CanZE/CanZE/SettingsViewController.swift#L388-L392) i [EdiabasLib](https://github.com/uholeschak/ediabaslib/blob/875a7b89eff4b6d3eef2e3259e268728cbfc3458/EdiabasLib/EdiabasLib/BtLeGattSppAndroid.cs#L46-L47). Są to źródła dotyczące transportu BLE. Wariant konkretnego urządzenia potwierdza dopiero próba na sprzęcie.
+
+Aplikacja pobiera listę usług tylko z wybranego urządzenia. Rozpoznaje pełne UUID i krótką postać UUID w standardowej bazie Bluetooth. E7810A71 w interfejsie jest skrótem prezentacyjnym. Porównanie UUID producenta zawsze dotyczy pełnej wartości. Aplikacja sprawdza charakterystyki tylko w jednoznacznie dopasowanej usłudze znanego profilu. Pierwsze polecenie ATZ następuje dopiero po włączeniu subskrypcji.
 
 ## Test jednorazowy
 

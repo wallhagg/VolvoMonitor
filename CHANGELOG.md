@@ -1,5 +1,11 @@
 # Zmiany
 
+## 1.7.2 (10)
+
+- Dodano dwa profile BLE spotykane w urządzeniach IOS-Vlink. Dostępne w trybie automatycznym i ręcznym. Zachowano indeksy starszych profili.
+- Test połączenia pokazuje dopasowaną usługę. Przy błędzie rozróżnia niezgodny ręczny wybór, brak obsługiwanej usługi, duplikaty, brak odpowiednich kanałów i błąd subskrypcji.
+- Raport JSON zawiera wybór GATT, rozpoznane typy usług i liczbę pozostałych usług. Pomija nieznane UUID.
+
 ## 1.7.1 (9)
 
 - Ponowne wyszukiwanie wybranego urządzenia BLE również bez usługi w ogłoszeniu. Automatyczny lub ręczny dobór znanego profilu GATT na podstawie usług i właściwości kanałów.

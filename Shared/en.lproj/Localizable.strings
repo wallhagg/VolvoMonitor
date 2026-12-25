@@ -211,7 +211,7 @@
 "checkLimitNote" = "Review the result for each field. An unavailable standard reading does not establish a filter fault.";
 "checkSamples" = "Test readings";
 "checkShare" = "Share test results as JSON";
-"checkPrivacy" = "The report includes mode, stage, outcome, supported PID count and field availability. On failure it can also include the step, known GATT service and command. It omits measurements, dates, payloads and device identifiers.";
+"checkPrivacy" = "The report includes mode, stage, outcome, supported PID count and field availability. For BLE it includes the requested and detected GATT profiles and the count of other services. On failure it can include the step and command. It omits measurements, dates, payloads and device identifiers.";
 "chooseBLE" = "Select a BLE adapter in Settings.";
 "invalidProfile" = "Check your adapter’s GATT profile in Settings.";
 "invalidAddress" = "In Settings enter your adapter’s private IPv4 address, e.g. 192.168.0.10.";
@@ -312,7 +312,7 @@
 "notificationError" = "The request failed. Check your iOS notification settings.";
 
 "autoGATT" = "Automatic";
-"autoGATTNote" = "Automatic selection checks FFF0, FFE0 and Nordic UART only on the selected device. Close other apps using the adapter.";
+"autoGATTNote" = "For IOS-Vlink, choose Automatic. The app checks supported profiles including 18F0 and E7810A71 only on the selected device. Close other apps using the adapter.";
 "bleLookup" = "Finding the selected BLE adapter";
 "bleConnecting" = "Connecting to the BLE adapter";
 "bleServices" = "Discovering BLE services";
@@ -324,3 +324,10 @@
 "adapterBusy" = "The adapter is not ready to send the request.";
 "previousAttempt" = "Last failed attempt";
 "lastRequest" = "Command";
+
+"detectedGATT" = "Detected profiles";
+"tryAutoGATT" = "The selected profile does not match the device services. Choose Settings → BLE → GATT → Automatic and repeat the check.";
+"noKnownGATT" = "BLE connected, but the device exposed no supported service. Check the selected adapter and confirm that it supports BLE mode.";
+"ambiguousGATT" = "The adapter exposes multiple instances of the same service. The app cannot safely select a channel.";
+"missingGATTChannels" = "A BLE service was found, but the required write and receive channels could not be verified.";
+"gattSubscriptionFailed" = "BLE notifications could not be enabled. Close other OBD apps and try again.";

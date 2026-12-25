@@ -31,14 +31,14 @@ final class ConnectionCheckTests: XCTestCase {
   func testModeSpecificConfiguration() {
     var p = Preferences()
     func issue(_ service: Bool = false) -> AdapterSettings.Issue? {
-      AdapterSettings.issue(p, serviceSelected: service, profiles: 0..<3)
+      AdapterSettings.issue(p, serviceSelected: service, profiles: GATT.profiles.indices)
     }
     XCTAssertNil(issue())
     p.mode = .ble
     XCTAssertEqual(issue(), .chooseBLE)
     p.bluetooth = UUID()
     XCTAssertNil(issue())
-    p.profile = 3
+    p.profile = GATT.profiles.count
     XCTAssertEqual(issue(), .invalidProfile)
     p.mode = .wifi
     for port in [-1, 0, 65536] {

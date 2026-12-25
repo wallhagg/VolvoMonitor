@@ -1,20 +1,67 @@
 import Foundation
 
-/// Only explicitly supported serial profiles, in the order used by saved 1.7 preferences.
+/// Append only. Existing preferences store an index into this list.
 struct GATT: Equatable {
   let service, tx, rx: String
+  // Profile references and directions are recorded in OBD_PROTOCOL.md.
+  static let vgate = GATT(service: "18F0", tx: "2AF1", rx: "2AF0")
+  static let vlinker = GATT(
+    service: "E7810A71-73AE-499D-8C15-FAA9AEF0C3F2",
+    tx: "BEF8D6C9-9C21-4C9E-B632-BD58C1009F9F",
+    rx: "BEF8D6C9-9C21-4C9E-B632-BD58C1009F9F")
   static let profiles = [
     GATT(service: "FFF0", tx: "FFF2", rx: "FFF1"),
     GATT(service: "FFE0", tx: "FFE1", rx: "FFE1"),
     GATT(
       service: "6E400001-B5A3-F393-E0A9-E50E24DCCA9E", tx: "6E400002-B5A3-F393-E0A9-E50E24DCCA9E",
       rx: "6E400003-B5A3-F393-E0A9-E50E24DCCA9E"),
+    vgate, vlinker,
   ]
+
+  static func title(_ service: String) -> String {
+    if service == vgate.service { return "IOS-Vlink · 18F0" }
+    if service == vlinker.service { return "IOS-Vlink · E7810A71" }
+    if service == profiles[2].service { return "Nordic UART" }
+    return service
+  }
+
+  /// Match Bluetooth base UUIDs in compact and expanded form. Other vendor
+  /// UUIDs must match in full, even if they start with a known short code.
+  static func normalized(_ uuid: String) -> String {
+    let value = uuid.uppercased()
+    if value.count == 36, value.hasPrefix("0000"),
+      value.hasSuffix("-0000-1000-8000-00805F9B34FB")
+    {
+      return String(value.dropFirst(4).prefix(4))
+    }
+    return value
+  }
+
   static func candidates(_ preferences: Preferences) -> [GATT] {
     guard preferences.mode == .ble, preferences.bluetooth != nil,
       profiles.indices.contains(preferences.profile)
     else { return [] }
     return preferences.usesAutomaticGATT ? profiles : [profiles[preferences.profile]]
+  }
+
+  /// Store only profile types we recognise, not arbitrary vendor UUIDs.
+  struct Discovery: Encodable, Equatable {
+    let requested: String
+    let detected: [String]
+    let otherCount: Int
+
+    init(candidates: [GATT], services: [String]) {
+      requested = candidates.count == 1 ? candidates[0].service : "automatic"
+      let ids = services.map(GATT.normalized)
+      let known = GATT.profiles.map(\.service)
+      detected = known.filter { ids.contains($0) }
+      otherCount = ids.filter { !known.contains($0) }.count
+    }
+  }
+
+  func serviceIndex(in services: [String]) -> Int? {
+    let matches = services.indices.filter { Self.normalized(services[$0]) == service }
+    return matches.count == 1 ? matches.first : nil
   }
 
   struct Attribute {
@@ -24,8 +71,8 @@ struct GATT: Equatable {
 
   /// Reject ambiguous characteristics, including duplicate UUIDs within a service.
   func channels(in attributes: [Attribute]) -> (write: Int, notify: Int)? {
-    let outputs = attributes.indices.filter { attributes[$0].uuid == tx }
-    let inputs = attributes.indices.filter { attributes[$0].uuid == rx }
+    let outputs = attributes.indices.filter { Self.normalized(attributes[$0].uuid) == tx }
+    let inputs = attributes.indices.filter { Self.normalized(attributes[$0].uuid) == rx }
     guard outputs.count == 1, inputs.count == 1, let out = outputs.first, let input = inputs.first,
       attributes[out].writable, attributes[input].notifiable
     else { return nil }
@@ -41,6 +88,7 @@ struct LinkDetail: Encodable, Equatable {
   }
   var step: Step = .checkLink
   var service: String?
+  var discovery: GATT.Discovery?
   private(set) var command: String?
 
   mutating func sending(_ packet: Transmission) {
