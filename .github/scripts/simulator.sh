@@ -50,10 +50,15 @@ for _ in range(110):
             assert all(any(b["start"] <= s["time"] <= b["end"] and not s["gap"] for s in samples)
                        for b in cycles), last
             assert len(samples) >= 10, last
+            fuel = [trip["fuelObservation"] for trip in trips]
+            assert all(f["pairedSeconds"] > 0 for f in fuel), last
+            assert all(0 < t["covered"] <= t["distance"] and t["liters"] > 0 for t in trips), last
+            assert any(f["stationaryLiters"] > 0 and 0 < f["stationaryFuelSeconds"] <= f["stationarySeconds"]
+                       for f in fuel), last
             assert all("vehicleReport" not in trip for trip in trips), last
             metrics = {k for sample in samples for k in sample["values"] if isinstance(k,str)}
             assert {"boostActual","boostTarget","boostDeviation","egt1","egt4","intervalMinutes"} <= metrics, metrics
-            print(f"::notice::iOS 26 simulator confirmed OBD check, live history, gap reset and SwiftData: {last}")
+            print(f"::notice::iOS 26 simulator confirmed OBD check, live history, fuel coverage, stationary fuel, gap reset and SwiftData: {last}")
             sys.exit(0)
 raise SystemExit("Simulator error: " + last)
 PY

@@ -36,6 +36,7 @@ struct Trip: Codable, Identifiable {
   var closed = false
   var engine = 0.0, driving = 0.0, distance = 0.0, liters = 0.0, covered = 0.0
   var speedSeconds = 0.0
+  private(set) var fuelObservation: FuelObservation?
   var peaks = Values(), totals = Values(), weights = Values()
   var burns = [Burn]()
   private var lastInactive: Date?
@@ -55,6 +56,7 @@ struct Trip: Codable, Identifiable {
     self.start = start
     last = start
     self.demo = demo
+    fuelObservation = FuelObservation()
   }
   var active: Burn? { burns.last?.result == .active ? burns.last : nil }
 
@@ -67,6 +69,7 @@ struct Trip: Codable, Identifiable {
       return
     }
     if (v[.rpm] ?? 0) > 0 { engine += dt }
+    fuelObservation?.record(dt, values: v)
     if let speed = v[.speed] {
       speedSeconds += dt
       if speed > 0 { driving += dt }

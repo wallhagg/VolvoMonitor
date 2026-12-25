@@ -108,7 +108,12 @@ struct HistoryView: View {
   var body: some View {
     NavigationStack {
       List {
-        Section {
+        NavigationLink {
+          TripReportView(vm: vm)
+        } label: {
+          Label(vm.l("journeyReport"), systemImage: "chart.bar.xaxis")
+        }
+        Section(vm.l("exportArchive")) {
           HStack {
             Button("CSV") { exportingCSV = true }
             Button("JSON") { exportingCSV = false }
@@ -180,8 +185,9 @@ struct Comparison: View {
           }
           LabeledContent(vm.l("distance"), value: vm.format(.since, t.measuredDistance))
           LabeledContent(vm.l("runtime"), value: vm.format(.runtime, t.engine))
-          LabeledContent(vm.l("driving"), value: vm.format(.runtime, t.driving))
-          LabeledContent(vm.l("average"), value: vm.format(.average, t.average))
+          LabeledContent(
+            vm.l("driving"), value: vm.format(.runtime, t.speedSeconds > 0 ? t.driving : nil))
+          FuelRows(vm: vm, totals: TripTotals([t]))
           ForEach(
             [
               Metric.speed, .coolant, .oil, .inlet, .outlet, .ambient, .intake, .egt1, .egt2, .egt3,

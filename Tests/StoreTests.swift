@@ -3,6 +3,23 @@
   @testable import MonitorCore
 
   final class StoreTests: XCTestCase {
+    @MainActor func testFuelSummarySurvivesSampleExpiry() async throws {
+      let store = try Store(demo: false, inMemory: true)
+      let start = Date().addingTimeInterval(-172800)
+      var t = Trip(start: start, demo: false)
+      let idle: Values = [.speed: 0, .rpm: 810, .rate: 3.6]
+      t.record(start + 10, idle)
+      t.record(start + 20, [.speed: 36, .rpm: 1500, .rate: 3.6])
+      t.closed = true
+      try store.save(t, sample: Sample(time: start + 10, values: idle))
+      let totals = TripTotals(try store.load(days: 1))
+      XCTAssertTrue(try store.samples(t.id).isEmpty)
+      XCTAssertEqual(totals.stationarySeconds, 10)
+      XCTAssertEqual(totals.stationaryLiters, 0.01)
+      XCTAssertEqual(totals.fuelDistancePercent, 100)
+      XCTAssertEqual(totals.fuelLiters, 0.02)
+    }
+
     @MainActor func testRetentionSeparationAndRecovery() async throws {
       let demo = try Store(demo: true, inMemory: true)
       let vehicle = try Store(demo: false, inMemory: true)

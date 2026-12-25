@@ -1,5 +1,12 @@
 # Zmiany
 
+## 1.6 (7)
+
+- Raport zakończonych podróży z filtrami, wykresem okresowym i przejściem do porównania sesji.
+- Średnie spalanie ważone dystansem, stopień pokrycia pomiarem, czas i zużycie paliwa na postoju z pracującym silnikiem. Opcjonalny kalkulator kosztu w PLN.
+- Eksport wybranych podsumowań CSV i JSON. Zachowana zgodność z historią 1.5.
+- Brak odczytów prędkości w porównaniu sesji oznaczony kreską w polu czasu jazdy.
+
 ## 1.5 (6)
 
 - Cztery edytowalne pulpity, duże wskazania i osobne przywracanie domyślnych układów. Zachowana konfiguracja kafelków z wersji 1.4.

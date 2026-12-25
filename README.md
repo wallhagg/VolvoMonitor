@@ -1,8 +1,16 @@
-# Volvo Monitor 1.5
+# Volvo Monitor 1.6
 
 Natywny projekt SwiftUI dla iPhone’a z iOS 26. Profil docelowy to Volvo V40 II, 2012, 2.0 D4 177 KM, pięć cylindrów. Języki polski i angielski. Brak konta, serwera, reklam i zewnętrznych bibliotek. Aplikacja niezależna od producenta samochodu.
 
 **Status projektu** — kod aplikacji, widżetów i testów jest dostępny. Kompilację aplikacji i widżetów sprawdzono w Xcode na macOS, logikę także na Linuksie. Działanie na drodze, zgodność ECU, BLE, Wi-Fi i CarPlay wymagają prób na sprzęcie. Nie używaj jako jedynego przyrządu diagnostycznego.
+
+## Raport podróży w wersji 1.6
+
+Otwórz **Historia → Raport podróży**. Wybierz tydzień, miesiąc, rok lub całą historię. Data rozpoczęcia decyduje o przypisaniu sesji do okresu. Możesz wybrać sesje z pomiarem paliwa lub bez niego, z regeneracją DPF, z kodami DTC albo z przerwami. Dotknij słupka na wykresie, aby sprawdzić dystans, spalanie lub ilość paliwa. Pod wykresem znajdziesz podsumowanie i listę sesji do porównania.
+
+Sprawdź, dla jakiej części zmierzonego dystansu dostępny był przepływ paliwa. Przy częściowym pokryciu wynik dotyczy tylko zarejestrowanych odcinków. Czas postoju z pracującym silnikiem i paliwo zużyte na postoju są dostępne dla nowych sesji z odpowiednimi odczytami. Wpisz cenę w PLN za litr, aby oszacować koszt zmierzonego zużycia.
+
+Przyciski CSV i JSON w raporcie udostępniają tylko wybrane podsumowania w jednostkach metrycznych wraz z datami. Pełny eksport historii pozostaje na poprzednim ekranie. Cena paliwa nie jest zapisywana ani eksportowana.
 
 ## Pulpity i wykresy na żywo w wersji 1.5
 

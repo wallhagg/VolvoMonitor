@@ -19,6 +19,8 @@ Przegląd kodu aplikacji, testy symulowanego adaptera i kontrola formatu odpowie
 
 10. Wersja 1.5 przetwarza już odebrane próbki. Wybór pulpitu, duże wskaźniki i wykresy nie wysyłają poleceń do adaptera. Zakresy graficzne prędkości i obrotów służą wyłącznie prezentacji. Alarmy na pulpicie wykorzystują progi użytkownika. Nie dodano progów serwisowych dla silnika ani DPF.
 
+11. Wersja 1.6 korzysta z istniejących danych sesji i nie zmienia listy poleceń, transportu ani częstotliwości odczytów. Wartości brakujące pozostają nieznane. Raport podróży zawiera daty i podsumowania, w tym informację o obecności DTC. Pomija treść kodów, identyfikatory kalibracji, surowe ramki, próbki i cenę. Udostępnienie wymaga działania użytkownika.
+
 ## Znalezione ryzyka i zmiany
 
 - Wcześniej wyłącznie kolejka uwzględniała bitmapy. Dodatkową blokadę wprowadzono w samym kanale. Transport przyjmuje wyłącznie pakiet utworzony przez kanał.

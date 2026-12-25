@@ -2,7 +2,7 @@
 
 ## Automatyczne
 
-W katalogu głównym uruchom `swift test`. Na Linuksie sprawdzono 60 metod XCTest w Swift 6.2. Testy obejmują niezależną listę dozwolonych poleceń, składanie promptu, ISO-TP, długości, odpowiedzi negatywne, przeliczenia, DTC, bitmapy i kolejkę, inicjalizację symulowanego ELM, limit tempa, odłączenie, świeżość, demo, DPF, przerwy, archiwum oraz stan widżetów i aktywności. Test archiwum sprawdza serializację. Pięć dodatkowych testów StoreTests na macOS używa SwiftData w pamięci. Sprawdzają retencję raportów i próbek, odzyskiwanie, izolację magazynów oraz eksport z osobnego kontekstu. Na Linuksie są wyłączone. Test stanu nie uruchamia WidgetKit. GitHub Actions wymaga wypchnięcia gałęzi i działającego runnera macos-26-intel. Sprawdź wynik kroku xcodebuild przed podpisywaniem.
+W katalogu głównym uruchom `swift test`. Na Linuksie sprawdzono 66 metod XCTest w Swift 6.2. Testy obejmują niezależną listę dozwolonych poleceń, składanie promptu, ISO-TP, długości, odpowiedzi negatywne, przeliczenia, DTC, bitmapy i kolejkę, inicjalizację symulowanego ELM, limit tempa, odłączenie, świeżość, demo, DPF, przerwy, archiwum oraz stan widżetów i aktywności. Test archiwum sprawdza serializację. Sześć dodatkowych testów StoreTests na macOS używa SwiftData w pamięci. Sprawdzają retencję raportów i próbek, odzyskiwanie, izolację magazynów oraz eksport z osobnego kontekstu. Na Linuksie są wyłączone. Test stanu nie uruchamia WidgetKit. GitHub Actions wymaga wypchnięcia gałęzi i działającego runnera macos-26-intel. Sprawdź wynik kroku xcodebuild przed podpisywaniem.
 
 W wersji 1.1 sprawdź obsługę pojedynczych pól 0170, 0178 i 018B, brak danych, zero, format i dostępność CALID, odczyt sesji bez raportu oraz JSON raportu. Na emulatorze porównaj zarejestrowane bajty z raportem i potwierdź brak 0900 przed wybraniem przycisku. Przy zerowej masce 0900 nie powinno być 0904. Porównaj stan archiwalny po odłączeniu z pustym pulpitem.
 
@@ -13,6 +13,10 @@ W wersji 1.3 sprawdź kolejność zapytań, zatrzymanie odczytów ramki przy bra
 W wersji 1.4 testy sprawdzają ustawienia, kolejność i zakres poleceń, anulowanie, brak bitu RPM, zerowe RPM, odpowiedź z błędnego adresu, brak poszczególnych pól i zakres danych eksportowanych do JSON. W trybie DEMO na symulatorze przed uruchomieniem jazdy następuje anulowanie próby, ponowny test i kontrola wyniku z brakującą temperaturą za filtrem. Aplikacja weryfikuje brak zapisanej jazdy i danych na pulpicie po teście.
 
 W wersji 1.5 testy obejmują migrację ustawień 1.4, osobne układy, przywracanie domyślnych kafelków, tryb dużych wskazań, granice alarmów, źródła próbek, okna czasowe, limit pamięci, luki i konwersję jednostek. W teście symulatora sprawdzany jest wykres temperatury przed DPF, czas RPM i wyczyszczenie serii po zerwaniu połączenia w demo.
+
+W wersji 1.6 sprawdź różne długości sesji, zerowy przepływ, brak prędkości, przerwy, stary zapis bez liczników, datę graniczną, rozdzielenie trybów, cenę z przecinkiem i kropką oraz zawartość obu formatów eksportu. Test SwiftData usuwa przeterminowane próbki i odczytuje zachowane podsumowanie. Symulator sprawdza pomiar paliwa w obu sesjach i postój z dodatnim zużyciem.
+
+Po zakończeniu pełnej symulacji na czystej instalacji wybierz w raporcie cały okres. Oczekuj dwóch sesji z pomiarem paliwa i jednej sesji z przerwą. Zmień filtr, wybierz słupek i przejdź do porównania. Sprawdź prezentację km i mil, litrów i galonów, duży tekst, VoiceOver oraz eksport wybranego zestawu w obu językach.
 
 ## GitHub Actions
 

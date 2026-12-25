@@ -39,6 +39,14 @@ Preferences zachowuje pole order z 1.4 dla pulpitu Jazda. Opcjonalne pola przech
 
 LiveHistory przechowuje w pamięci do 1201 punktów na parametr. Przy dopisaniu próbki usuwa punkty starsze niż pięć minut w danej serii. Widok zawsze filtruje po czasie. Do serii odczytów ECU trafiają wyłącznie pola z bieżącej odpowiedzi. Przeliczenia doładowania, spalania i dystansu są próbkowane po aktualizacji danych wejściowych. Zaniki pól i odstępy powyżej 15 sekund rozdzielają linie. Zmiana jednostek przelicza widoczne próbki przed obliczeniem minimum i maksimum. Utrata łączności lub zakończenie sesji usuwa bufor. Próbki trwałe i raporty pozostają w dotychczasowym magazynie.
 
+## Raport podróży
+
+Trip przechowuje opcjonalny FuelObservation w dotychczasowym JSON podsumowania. Prędkość równa zero i dodatnie RPM wyznaczają postój z pracującym silnikiem. Przepływ w l/h razy czas w sekundach podzielony przez 3600 daje zużycie w litrach. Liczniki rozróżniają dostępność pomiaru, postój i część postoju z pomiarem przepływu. Brak licznika w starszych sesjach nie pozwala ustalić postoju. Dodatnia objętość lub dystans z przepływem potwierdzają pomiar w starszej sesji.
+
+TripAnalysis wybiera zakończone sesje z bieżącego trybu na podstawie początku sesji w półotwartym przedziale kalendarzowym. TripTotals sumuje litry, w tym postój, i dystans dla okresów ze znaną prędkością i przepływem. Powyżej 0,01 km oblicza 100 × suma litrów / suma kilometrów z pomiarem. Pokrycie odnosi się do dystansu z dostępnej prędkości. Średnia prędkość uwzględnia zera. Dane z przerw nie zwiększają liczników. Statystyki pozostają po wygaśnięciu próbek.
+
+TripReport zapisuje osobny wiersz dla każdej sesji, daty ISO 8601 i wielkości metryczne. Brak wyniku to puste pole CSV lub pominięty klucz JSON. JSON zawiera również łączne podsumowanie. Cena jest lokalnym stanem widoku.
+
 ## Rozbudowa
 
 Nowe adaptery dodawaj jako GATT z osobnymi UUID usługi, zapisu i odbioru. Nowy silnik wymaga odrębnego zestawu udokumentowanych odczytów, identyfikacji ECU i testów odpowiedzi. Nie rozszerzaj otwarcie zakresu usług. Nie przyjmuj ciągów poleceń z konfiguracji. Przed zmianą typów Codable zapewnij migrację i test odczytu starszych archiwów.
