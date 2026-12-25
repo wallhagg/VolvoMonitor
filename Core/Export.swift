@@ -3,6 +3,21 @@ import Foundation
 struct Archive: Codable {
   let trip: Trip
   let samples: [Sample]
+  private struct BurnMetrics: Codable {
+    let id: UUID
+    let confidence: String
+    let durationSeconds: Double?
+    let meanSpeedKmh: Double?
+  }
+  private let burnMetrics: [BurnMetrics]?
+  init(trip: Trip, samples: [Sample]) {
+    self.trip = trip
+    self.samples = samples
+    burnMetrics = trip.burns.map {
+      BurnMetrics(
+        id: $0.id, confidence: $0.confidence, durationSeconds: $0.duration, meanSpeedKmh: $0.mean)
+    }
+  }
   static func export(_ records: [Archive], csv: Bool) throws -> Data {
     if !csv {
       let encoder = JSONEncoder()
@@ -20,7 +35,8 @@ struct Archive: Codable {
       let prefix = [t.id.uuidString, String(t.demo)]
       func row(_ fields: [String]) { rows.append((prefix + fields).joined(separator: ",")) }
       row([
-        iso.string(from: t.start), iso.string(from: t.last), "trip", "", n(t.distance), "", "", "",
+        iso.string(from: t.start), iso.string(from: t.last), "trip", "", n(t.measuredDistance), "",
+        "", "",
         n(t.meanSpeed), n(t.engine), "", "", "average", n(t.average), "l/100 km",
       ])
       for b in t.burns {
@@ -35,6 +51,14 @@ struct Archive: Codable {
           [iso.string(from: f.time), "", "DTC"] + Array(repeating: "", count: 7) + [
             f.category, "", "code", f.code, "",
           ])
+      }
+      if let code = t.freezeCode {
+        for m in Metric.allCases where t.freeze[m] != nil {
+          row(
+            ["", "", "freeze"] + Array(repeating: "", count: 7) + [
+              code, "", m.rawValue, n(t.freeze[m]), m.unit,
+            ])
+        }
       }
       for s in a.samples {
         let base =

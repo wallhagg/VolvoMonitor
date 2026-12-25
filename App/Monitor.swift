@@ -219,12 +219,10 @@ import Network
     }
     if !v.isEmpty { v[.average] = trip?.average }
     values = v
-    if let lastBurn = history.lazy.compactMap({ $0.burns.last(where: { $0.result == .finished }) })
-      .first, !demo,
-      let distance = lastBurn.distance, let mileage = lastBurn.mileage,
-      let current = values[.odometer], current >= mileage + distance
-    {
-      values[.since] = current - mileage - distance
+    if !demo, let current = v[.odometer] {
+      let lastBurn = history.lazy.compactMap { $0.burns.last(where: { $0.result == .finished }) }
+        .first
+      values[.since] = lastBurn?.distanceSince(at: current)
     }
     if let lastFlag, now.timeIntervalSince(lastFlag) > 15 {
       trip?.detect(nil, at: lastFlag, values: [:])
@@ -350,7 +348,6 @@ import Network
     try Task.checkCancellation()
     reported = supported
     var queue = try PollQueue(supported: supported)
-    var zeros = 0
     var diagnostics = [Request]()
     var nextScan = Date.distantFuture
     var nextDiagnostic = Date.distantPast
@@ -366,7 +363,7 @@ import Network
         trip?.freeze = [:]
         trip?.freezeCode = nil
       }
-      if !diagnostics.isEmpty && Date() >= nextDiagnostic && zeros == 0 {
+      if !diagnostics.isEmpty && Date() >= nextDiagnostic && !queue.confirmingStop {
         let r = diagnostics.removeFirst()
         let raw = try await channel.send(r)
         try Task.checkCancellation()
@@ -419,9 +416,9 @@ import Network
       }
       let (v, flag) = try OBD.decode(id, OBD.payload(raw, for: r))
       for metric in OBD.metrics[id] ?? [] where v[metric] == nil { readings[metric] = nil }
-      if id == 12 { zeros = v[.rpm] == 0 ? zeros + 1 : 0 }
-      ingest(v, flag: flag, isStatus: id == 139, off: zeros >= 3)
-      if zeros >= 3 { return }
+      if let rpm = v[.rpm] { queue.observe(rpm: rpm) }
+      ingest(v, flag: flag, isStatus: id == 139, off: queue.stopped)
+      if queue.stopped { return }
     }
   }
 }

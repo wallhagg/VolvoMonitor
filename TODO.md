@@ -13,7 +13,7 @@ Każdy etap dotyczy implementacji w repozytorium. Walidacja iOS i auta jest osob
 - [x] 10. Projekt Xcode, dokumentacja, testy rdzenia, kontrola składni, konfiguracja CI.
 
 ## Otwarte punkty
-- [ ] Uruchomić kompilację iOS i testy integracji SwiftData, systemowych alertów, widżetów i ActivityKit na Macu.
+- [ ] Sprawdzić interaktywne działanie alertów, widżetów, SwiftData na dysku i ActivityKit na iPhonie.
 - [ ] Sprawdzić podpis obu celów, profile i instalację na iPhonie. Weryfikacja CarPlay i bieżących wytycznych Apple pozostaje otwarta.
 - [ ] Przeprowadzić procedurę z TESTING.md dla każdego rzeczywistego adaptera, w tym zablokowanego ekranu i start-stop.
 - [ ] Potwierdzić dokładny silnik oraz wersję ECM. Nie aktywować dedykowanych DID bez dokumentacji i danych referencyjnych. Sadza i popiół wyłącznie w demo. Korekty wtrysków niedostępne.

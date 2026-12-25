@@ -22,6 +22,9 @@ struct DPFView: View {
           LabeledContent(
             vm.l(vm.status.rawValue),
             value: vm.demo ? "DEMO" : vm.status == .unknown ? "—" : "ECU · 018B")
+          if !vm.demo && vm.status == .unknown {
+            Label(vm.l("noFlag"), systemImage: "info.circle").font(.footnote)
+          }
           if let start = vm.trip?.active?.start, vm.status == .active { Text(start, style: .timer) }
           if let end = all.last(where: { $0.result == .finished })?.end {
             LabeledContent(vm.l("lastBurn")) { Text(end, style: .relative) }
@@ -82,7 +85,8 @@ struct HistoryView: View {
           } label: {
             VStack(alignment: .leading) {
               Text(trip.start.formatted()).bold()
-              Text(vm.format(.since, trip.distance) + " · DPF × " + String(trip.burns.count))
+              Text(
+                vm.format(.since, trip.measuredDistance) + " · DPF × " + String(trip.burns.count))
               if trip.gaps > 0 { Label(vm.l("gap"), systemImage: "pause.circle") }
             }
           }
@@ -140,7 +144,7 @@ struct Comparison: View {
       }
       ForEach(selected) { t in
         Section(title(t)) {
-          LabeledContent(vm.l("distance"), value: vm.format(.since, t.distance))
+          LabeledContent(vm.l("distance"), value: vm.format(.since, t.measuredDistance))
           LabeledContent(vm.l("runtime"), value: vm.format(.runtime, t.engine))
           LabeledContent(vm.l("driving"), value: vm.format(.runtime, t.driving))
           LabeledContent(vm.l("average"), value: vm.format(.average, t.average))

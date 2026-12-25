@@ -8,6 +8,13 @@ struct Burn: Codable, Identifiable {
   let source: String
   var confidence: String { source == "demo" ? "demo" : "directFlag" }
   var end: Date?
+  var endMileage: Double?
+  func distanceSince(at current: Double?) -> Double? {
+    guard result == .finished, let current, let endMileage, current >= endMileage else {
+      return nil
+    }
+    return current - endMileage
+  }
   var result = Regen.active
   var after: Double?
   var peak: Double?
@@ -29,6 +36,7 @@ struct Trip: Codable, Identifiable {
   var faults = [Fault]()
   var freeze = Values(), freezeCode: String?
   var gaps = 0
+  var measuredDistance: Double? { speedSeconds > 0 ? distance : nil }
   var meanSpeed: Double? { speedSeconds > 0 ? distance * 3600 / speedSeconds : nil }
   var average: Double? { covered > 0.01 ? liters * 100 / covered : nil }
   func mean(_ m: Metric) -> Double? {
@@ -85,16 +93,18 @@ struct Trip: Codable, Identifiable {
     if active != nil && (engineOff || flag != true) {
       let i = burns.count - 1
       burns[i].end = time
+      burns[i].endMileage = values[.odometer]
       burns[i].after = values[.grams]
       burns[i].result = engineOff ? .interrupted : flag == false ? .finished : .unknown
       return burns[i].result
     }
-    guard let flag else { return .unknown }
+    guard !engineOff, let flag else { return .unknown }
     if flag && active == nil {
       burns.append(
         Burn(
           start: time, mileage: values[.odometer], before: values[.grams],
-          source: demo ? "demo" : "018B"))
+          source: demo ? "demo" : "018B",
+          peak: [values[.inlet], values[.outlet]].compactMap { $0 }.max()))
     }
     return flag ? .active : .inactive
   }

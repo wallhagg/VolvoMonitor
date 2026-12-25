@@ -120,3 +120,6 @@
 "badReply" = "Błąd ramki · ponawianie";
 "lastScan" = "Ostatni odczyt";
 "noCodes" = "Nie zgłoszono kodów DTC";
+"vehicleProfile" = "Profil docelowy";
+"unconfirmed" = "Wariant niepotwierdzony w tym aucie. Aktywne są tylko standardowe zapytania OBD-II.";
+"noFlag" = "Brak bieżącej flagi regeneracji ECU (01 8B). Sama temperatura nie potwierdza wypalania.";

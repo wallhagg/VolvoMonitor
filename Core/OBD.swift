@@ -119,12 +119,19 @@ enum OBD {
 struct PollQueue {
   var ids: [Int]
   private var due = [Int: Date]()
+  private var consecutiveStops = 0
+  var confirmingStop: Bool { consecutiveStops > 0 }
+  var stopped: Bool { consecutiveStops >= 3 }
+  mutating func observe(rpm: Double) { consecutiveStops = rpm == 0 ? consecutiveStops + 1 : 0 }
   init(supported: Set<Int>) throws {
     guard supported.contains(12) else { throw LinkError.incompatible }
     ids = Request.sensors.filter(supported.contains)
   }
   mutating func pop(now: Date, periods: [Metric: Int]) -> Int? {
-    let eligible = ids.filter { due[$0, default: .distantPast] <= now }
+    guard !stopped else { return nil }
+    let eligible = ids.filter {
+      (!confirmingStop || $0 == 12) && due[$0, default: .distantPast] <= now
+    }
     guard
       let id = eligible.contains(12)
         ? 12 : eligible.min(by: { due[$0, default: .distantPast] < due[$1, default: .distantPast] })

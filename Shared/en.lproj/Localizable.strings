@@ -120,3 +120,6 @@
 "badReply" = "Invalid frame · retrying";
 "lastScan" = "Last scan";
 "noCodes" = "No DTCs reported";
+"vehicleProfile" = "Target profile";
+"unconfirmed" = "Vehicle configuration unconfirmed. Only standard OBD-II requests are enabled.";
+"noFlag" = "No current ECU regeneration flag (01 8B). Temperature alone cannot confirm regeneration.";

@@ -22,4 +22,4 @@ Do użycia w aucie najpierw przeczytaj [instalację](INSTALLATION.md) i [procedu
 
 Uruchom `swift test` w katalogu repozytorium. Pakiet SwiftPM obejmuje rdzeń i testy. Do budowania aplikacji użyj pliku xcodeproj. Workflow [ios.yml](.github/workflows/ios.yml) buduje aplikację i widżety na iPhone’a, udostępnia niepodpisany plik IPA przez 14 dni i uruchamia testy. Szczegóły w [instrukcji instalacji](INSTALLATION.md).
 
-[Architektura](ARCHITECTURE.md) · [Protokół](OBD_PROTOCOL.md) · [Dane i źródła](PID_DATABASE.md) · [CarPlay](CARPLAY.md) · [Stan i ograniczenia](TODO.md) · [Zmiany](CHANGELOG.md)
+[Architektura](ARCHITECTURE.md) · [Audyt bezpieczeństwa](SAFETY.md) · [Protokół](OBD_PROTOCOL.md) · [Dane i źródła](PID_DATABASE.md) · [CarPlay](CARPLAY.md) · [Stan i ograniczenia](TODO.md) · [Zmiany](CHANGELOG.md)

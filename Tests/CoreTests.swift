@@ -293,3 +293,38 @@ extension CoreTests {
     }
   }
 }
+
+extension CoreTests {
+  func testConfirmStopSuppressesOtherReads() throws {
+    var queue = try PollQueue(supported: [12, 13, 139])
+    let now = Date()
+    XCTAssertEqual(queue.pop(now: now, periods: [:]), 12)
+    queue.observe(rpm: 0)
+    XCTAssertNil(queue.pop(now: now.addingTimeInterval(1), periods: [:]))
+    XCTAssertEqual(queue.pop(now: now.addingTimeInterval(2), periods: [:]), 12)
+    queue.observe(rpm: 800)
+    XCTAssertEqual(queue.pop(now: now.addingTimeInterval(2), periods: [:]), 13)
+    for _ in 1...3 { queue.observe(rpm: 0) }
+    XCTAssertTrue(queue.stopped)
+    XCTAssertNil(queue.pop(now: now.addingTimeInterval(30), periods: [:]))
+  }
+
+  func testOdometerAndExportedBurn() throws {
+    let t = Date()
+    var trip = Trip(start: t, demo: false)
+    XCTAssertNil(trip.measuredDistance)
+    XCTAssertEqual(trip.detect(true, at: t, values: [.odometer: 100, .inlet: 643]), .active)
+    let end = t.addingTimeInterval(60)
+    XCTAssertEqual(trip.detect(false, at: end, values: [.odometer: 101]), .finished)
+    let burn = try XCTUnwrap(trip.burns.first)
+    XCTAssertEqual(burn.peak, 643)
+    XCTAssertEqual(burn.distanceSince(at: 103), 2)
+    XCTAssertNil(burn.distanceSince(at: 99))
+    let archive = Archive(trip: trip, samples: [])
+    let json = try Archive.export([archive], csv: false)
+    let rows = try XCTUnwrap(try JSONSerialization.jsonObject(with: json) as? [[String: Any]])
+    let metrics = try XCTUnwrap(rows[0]["burnMetrics"] as? [[String: Any]])
+    XCTAssertEqual(metrics.first?["confidence"] as? String, "directFlag")
+    XCTAssertEqual(metrics.first?["durationSeconds"] as? Double, 60)
+  }
+}

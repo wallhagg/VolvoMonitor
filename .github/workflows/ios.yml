@@ -32,25 +32,10 @@ jobs:
           bash .github/scripts/report.sh xcodebuild -project VolvoMonitor.xcodeproj -scheme VolvoMonitor \
             -configuration Release -destination 'generic/platform=iOS' -sdk iphoneos \
             -derivedDataPath "$RUNNER_TEMP/DerivedData" \
-            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO build
+            ARCHS=arm64 CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO build
 
       - name: Verify and package unsigned IPA
-        run: |
-          app="$RUNNER_TEMP/DerivedData/Build/Products/Release-iphoneos/VolvoMonitor.app"
-          for bundle in "$app" "$app/PlugIns/MonitorWidgets.appex"; do
-            info="$bundle/Info.plist"
-            test "$(plutil -extract DTPlatformName raw "$info")" = iphoneos
-            binary="$bundle/$(plutil -extract CFBundleExecutable raw "$info")"
-            xcrun lipo -verify_arch arm64 "$binary"
-          done
-          mkdir -p "$RUNNER_TEMP/Payload"
-          ditto "$app" "$RUNNER_TEMP/Payload/VolvoMonitor.app"
-          cd "$RUNNER_TEMP"
-          ditto -c -k --norsrc --keepParent Payload VolvoMonitor-unsigned.ipa
-          unzip -tq VolvoMonitor-unsigned.ipa
-          digest=$(shasum -a 256 VolvoMonitor-unsigned.ipa | awk '{print $1}')
-          echo "SHA-256: $digest" >> "$GITHUB_STEP_SUMMARY"
-          echo "::notice::iPhone ARM64 + MonitorWidgets ARM64, IPA SHA-256 $digest"
+        run: bash .github/scripts/report.sh python3 .github/scripts/package.py
 
       - name: Upload IPA for local signing
         if: github.event_name != 'pull_request'
@@ -69,3 +54,13 @@ jobs:
       - name: Test core and SwiftData
         if: success() || failure()
         run: bash .github/scripts/report.sh swift test
+
+  simulator:
+    name: iOS 26 · Demo and persistence
+    runs-on: macos-26-intel
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: bash .github/scripts/report.sh bash .github/scripts/simulator.sh

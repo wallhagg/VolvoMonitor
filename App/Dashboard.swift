@@ -12,7 +12,10 @@ struct Dashboard: View {
               Label(vm.l(vm.state), systemImage: vm.connected ? "link" : "link.badge.plus")
                 .foregroundStyle(vm.connected ? Color.green : .secondary)
               if let time = vm.last {
-                Text(time, style: .time).monospacedDigit().font(.caption)
+                Text(
+                  (vm.connected ? "" : vm.l("stale") + " · ")
+                    + time.formatted(date: .omitted, time: .standard)
+                ).monospacedDigit().font(.caption)
               }
             }
             Spacer()

@@ -21,6 +21,14 @@ import UserNotifications
           Tab(vm.l("settings"), systemImage: "gearshape") { SettingsView(vm: vm) }
         }
       }.tint(.teal).environment(\.locale, Locale(identifier: vm.p.language))
+        #if targetEnvironment(simulator)
+        .task {
+          if ProcessInfo.processInfo.arguments.contains("-MonitorDemoSmoke"),
+            vm.demo, !vm.running, vm.history.isEmpty {
+            vm.toggle()
+          }
+        }
+        #endif
         .onChange(of: phase) { if phase == .active { vm.checkGap() } }
         .alert(vm.l("storageError"), isPresented: $vm.problem) { Button("OK") {} }
     }
@@ -75,7 +83,19 @@ struct Diagnostics: View {
               }
             }
           }
-          Text(vm.l("blocked"))
+        }
+        Section(vm.l("vehicleProfile")) {
+          Text("Volvo V40 II · 2012 · D4 · 130 kW")
+          Text("D5204T4 · Bosch EDC17CP48").bold()
+          Label(vm.l("unconfirmed"), systemImage: "questionmark.circle")
+          Text(vm.l("blocked")).font(.footnote)
+          if !vm.demo {
+            ForEach([122, 124, 139], id: \.self) { id in
+              LabeledContent(
+                String(format: "01 %02X", id),
+                value: vm.l(vm.reported.contains(id) ? "supported" : "unavailable"))
+            }
+          }
         }
       }.navigationTitle(vm.l("diagnostics"))
     }
