@@ -3,6 +3,22 @@
   @testable import MonitorCore
 
   final class StoreTests: XCTestCase {
+    @MainActor func testRecoveredAlarmHasNoAssumedRecoveryReading() async throws {
+      let store = try Store(demo: true, inMemory: true)
+      let start = Date().addingTimeInterval(-172800)
+      var t = Trip(start: start, demo: true)
+      let low: Values = [.volts: 11.4]
+      _ = t.events?.observe(low, current: low, at: start, preferences: Preferences())
+      try store.save(t, sample: Sample(time: start, values: low))
+      for _ in 0..<2 {
+        let restored = try XCTUnwrap(try store.load(days: 1).first)
+        XCTAssertEqual(restored.events?.episodes.first?.end, .recoveredSession)
+        XCTAssertNil(restored.events?.episodes.first?.normalAt)
+        XCTAssertEqual(restored.gaps, 1)
+        XCTAssertTrue(try store.samples(t.id).isEmpty)
+      }
+    }
+
     @MainActor func testFuelSummarySurvivesSampleExpiry() async throws {
       let store = try Store(demo: false, inMemory: true)
       let start = Date().addingTimeInterval(-172800)

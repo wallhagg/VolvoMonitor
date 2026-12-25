@@ -113,6 +113,11 @@ struct HistoryView: View {
         } label: {
           Label(vm.l("journeyReport"), systemImage: "chart.bar.xaxis")
         }
+        NavigationLink {
+          EventJournalView(vm: vm)
+        } label: {
+          Label(vm.l("journalTitle"), systemImage: "list.bullet.rectangle")
+        }
         Section(vm.l("exportArchive")) {
           HStack {
             Button("CSV") { exportingCSV = true }
@@ -171,6 +176,7 @@ struct Comparison: View {
       }
       ForEach(selected) { t in
         Section(title(t)) {
+          NavigationLink(vm.l("journalTitle")) { EventJournalView(vm: vm, tripID: t.id) }
           if t.scans?.isEmpty == false {
             NavigationLink(vm.l("dtcHistory")) { ScanHistoryView(vm: vm, tripID: t.id) }
           }

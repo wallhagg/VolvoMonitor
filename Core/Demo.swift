@@ -28,7 +28,7 @@ struct Demo {
       .egt1: exhaust + 55, .egt2: exhaust + 30, .egt3: exhaust, .egt4: exhaust - 25,
       .intervalMinutes: 455, .interval: 398, .trigger: soot + 3,
       .maf: load * 1.8, .pedal: load * 0.5, .egr: 17, .egrTarget: 19,
-      .volts: rpm == 0 ? 12.5 : 14.2,
+      .volts: (12...16).contains(tick) ? 11.4 : (rpm == 0 ? 12.5 : 14.2),
       .rate: 0.6 + speed * 0.045, .runtime: t, .odometer: 182420 + t * 0.02,
       .differential: soot * 0.6, .inlet: exhaust, .outlet: exhaust - 25,
       .soot: soot, .grams: soot * 0.3, .ash: 11,

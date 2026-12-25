@@ -44,6 +44,7 @@ struct Trip: Codable, Identifiable {
   var scans: [DTCScan]?
   var freeze = Values(), freezeCode: String?
   var vehicleReport: VehicleReport?
+  var events: SessionEvents?
   var gaps = 0
   var measuredDistance: Double? { speedSeconds > 0 ? distance : nil }
   var meanSpeed: Double? { speedSeconds > 0 ? distance * 3600 / speedSeconds : nil }
@@ -57,6 +58,7 @@ struct Trip: Codable, Identifiable {
     last = start
     self.demo = demo
     fuelObservation = FuelObservation()
+    events = SessionEvents()
   }
   var active: Burn? { burns.last?.result == .active ? burns.last : nil }
 
@@ -65,6 +67,7 @@ struct Trip: Codable, Identifiable {
     guard dt >= 0 else { return }
     last = time
     guard dt <= 15 else {
+      events?.interrupt(.readingLost, at: time)
       gaps += 1
       return
     }

@@ -21,6 +21,8 @@ Przegląd kodu aplikacji, testy symulowanego adaptera i kontrola formatu odpowie
 
 11. Wersja 1.6 korzysta z istniejących danych sesji i nie zmienia listy poleceń, transportu ani częstotliwości odczytów. Wartości brakujące pozostają nieznane. Raport podróży zawiera daty i podsumowania, w tym informację o obecności DTC. Pomija treść kodów, identyfikatory kalibracji, surowe ramki, próbki i cenę. Udostępnienie wymaga działania użytkownika.
 
+12. Dziennik 1.7 korzysta z odebranych wartości, dotychczasowych cykli DPF i kodów DTC. Widok dziennika i test powiadomień nie wysyłają poleceń do auta. Przekroczenie dotyczy progu użytkownika. Sam brak dalszych pomiarów nie potwierdza ustąpienia przekroczenia. Pełny JSON zawiera czasy zdarzeń i wartości progów. Dane symulowane są oddzielone od danych pojazdu.
+
 ## Znalezione ryzyka i zmiany
 
 - Wcześniej wyłącznie kolejka uwzględniała bitmapy. Dodatkową blokadę wprowadzono w samym kanale. Transport przyjmuje wyłącznie pakiet utworzony przez kanał.

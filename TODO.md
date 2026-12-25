@@ -24,6 +24,8 @@ Każdy etap dotyczy implementacji w repozytorium. Walidacja iOS i auta jest osob
 
 - [x] 16. Raport podróży 1.6, pokrycie pomiarem paliwa, postój z pracującym silnikiem, szacowany koszt i eksport wybranego okresu.
 
+- [x] 17. Dziennik zdarzeń 1.7, historia przekroczeń progów, stan uprawnień i lokalny test powiadomień.
+
 ## Otwarte punkty
 - [ ] Sprawdzić interaktywne działanie alertów, widżetów, SwiftData na dysku i ActivityKit na iPhonie.
 - [ ] Sprawdzić podpis obu celów, profile i instalację na iPhonie. Weryfikacja CarPlay i bieżących wytycznych Apple pozostaje otwarta.

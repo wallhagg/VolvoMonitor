@@ -1,5 +1,12 @@
 # Zmiany
 
+## 1.7 (8)
+
+- Dziennik zdarzeń dla całej historii i pojedynczej sesji z filtrem okresu i rodzaju zdarzenia. Przekroczenia ustawionych progów, regeneracje DPF, kody DTC i przerwy w danych.
+- Historia przekroczeń zachowuje próg użyty w chwili pomiaru, wartość skrajną i informację o powrocie do zakresu wyłącznie po odpowiednim odczycie.
+- Stan uprawnień, przejście do ustawień iOS oraz lokalne powiadomienie testowe. Ujednolicone powiadamianie o utracie łączności po wykryciu ciszy i przy błędzie transportu.
+- Symulacja krótkiego spadku napięcia i zapis zdarzeń w pełnym eksporcie JSON.
+
 ## 1.6 (7)
 
 - Raport zakończonych podróży z filtrami, wykresem okresowym i przejściem do porównania sesji.

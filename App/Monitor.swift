@@ -22,6 +22,9 @@ import Network
       } else if oldValue.days != p.days && !running {
         load()
       }
+      if Preferences.watchedMetrics.contains(where: { oldValue.threshold($0) != p.threshold($0) }) {
+        expireEvents(at: Date())
+      }
       if oldValue.live != p.live || oldValue.language != p.language || oldValue.widget != p.widget
         || oldValue.imperial != p.imperial
       {
@@ -73,7 +76,6 @@ import Network
   private(set) var trends = LiveHistory()
   private var lastFlag: Date?
   private var lastSaved = Date.distantPast
-  private var alarms = Set<Alert>()
   private var known = Set<String>()
   private var generation = UUID()
   private var lastInput: Date?
@@ -276,6 +278,7 @@ import Network
     draft = nil
     if let t = trip {
       if t.active != nil { trip?.detect(nil, at: t.last, values: [:]) }
+      trip?.events?.interrupt(.monitoringEnded)
       trip?.closed = true
       save()
     }
@@ -287,7 +290,6 @@ import Network
     readings = [:]
     trends = LiveHistory()
     values = [:]
-    alarms = []
     status = .unknown
     publish(true)
   }
@@ -298,7 +300,9 @@ import Network
     if sample != nil { lastSaved = Date() }
   }
   private func gap() {
+    if connected { delivery.notify(.disconnected, p: p) }
     if var t = trip {
+      t.events?.interrupt(.readingLost, at: Date())
       t.detect(nil, at: t.last, values: [:])
       t.gaps += 1
       resumeAfterGap = true
@@ -326,6 +330,9 @@ import Network
       Snapshot(time: Date(), status: status, values: values, p: p, start: trip?.active?.start),
       enabled: p.live, force: force)
   }
+  private func expireEvents(at now: Date) {
+    if trip?.events?.expire(current: values, at: now, preferences: p) == true { save() }
+  }
   private func refresh(_ now: Date) {
     var v = readings.compactMapValues { $0.current(now) }
     if let a = v[.map], let b = v[.barometer] { v[.boost] = (a - b) / 100 }
@@ -340,6 +347,7 @@ import Network
       values[.since] = lastBurn?.distanceSince(at: current)
     }
     trends.invalidateMissing(in: values)
+    expireEvents(at: now)
     if let lastFlag, now.timeIntervalSince(lastFlag) > 15 {
       let end = trip?.last ?? lastFlag
       trip?.detect(nil, at: end, values: [:])
@@ -399,15 +407,9 @@ import Network
         }
       }
     }
-    let checks: [Metric: Alert] = [.oil: .hotOil, .coolant: .hotCoolant, .volts: .lowBattery]
-    for (metric, event) in checks where input[metric] != nil {
-      if p.alarm(metric, input[metric]) {
-        if alarms.insert(event).inserted { delivery.notify(event, p: p) }
-      } else {
-        alarms.remove(event)
-      }
-    }
-    if now.timeIntervalSince(lastSaved) >= 5 || old != status {
+    let events = trip?.events?.observe(input, current: values, at: now, preferences: p)
+    for event in events?.started ?? [] { delivery.notify(event, p: p) }
+    if now.timeIntervalSince(lastSaved) >= 5 || old != status || events?.changed == true {
       save(Sample(time: now, values: values))
     }
     publish()
@@ -434,7 +436,6 @@ import Network
               trends.points(.speed, window: .fiveMinutes, now: Date(), imperial: false).isEmpty)
           }
         #endif
-        delivery.notify(.disconnected, p: p)
         try? await Task.sleep(for: .seconds(3))
         continue
       }
@@ -465,10 +466,7 @@ import Network
       } catch {
         transport.close()
         guard generation == token else { return }
-        if connected {
-          delivery.notify(.disconnected, p: p)
-          delay = 2
-        }
+        if connected { delay = 2 }
         if lastInput != nil { gap() }
         finish()
         reported = []

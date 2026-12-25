@@ -1,5 +1,4 @@
 import SwiftUI
-import UserNotifications
 
 @main struct VolvoMonitor: App {
   @StateObject private var vm = Monitor()
@@ -143,13 +142,7 @@ struct SettingsView: View {
           }.disabled(vm.running)
         }
         Section(vm.l("alerts")) {
-          Button(vm.l("permission")) {
-            Task {
-              _ = try? await UNUserNotificationCenter.current().requestAuthorization(options: [
-                .alert, .sound,
-              ])
-            }
-          }
+          NotificationAccessView(vm: vm)
           Toggle(vm.l("voice"), isOn: $vm.p.speak)
           ForEach(Alert.allCases, id: \.self) { event in
             Toggle(

@@ -48,6 +48,7 @@
         let recover = !t.closed
         if recover {
           t.detect(nil, at: t.last, values: [:])
+          t.events?.interrupt(.recoveredSession)
           t.gaps += 1
           t.closed = true
         }

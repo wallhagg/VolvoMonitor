@@ -47,6 +47,12 @@ TripAnalysis wybiera zakończone sesje z bieżącego trybu na podstawie początk
 
 TripReport zapisuje osobny wiersz dla każdej sesji, daty ISO 8601 i wielkości metryczne. Brak wyniku to puste pole CSV lub pominięty klucz JSON. JSON zawiera również łączne podsumowanie. Cena jest lokalnym stanem widoku.
 
+## Dziennik zdarzeń
+
+Trip.events to opcjonalny SessionEvents w JSON podsumowania SwiftData. Wcześniejsze podsumowania nie mają tego pola. Rejestr zlicza tylko nowe odczyty trzech parametrów z Preferences.watchedMetrics. Próg pochodzi z bieżących ustawień. Dalsze przekroczenia aktualizują skrajną wartość i czas ostatniego odczytu poza zakresem. Po upływie 15 s bez odczytu, utracie pola lub zmianie progu następny pomiar rozpoczyna odrębną obserwację. Utrata łączności, koniec sesji i odzyskanie otwartego zapisu nie oznaczają powrotu do zakresu. Każda sesja mieści do 256 przekroczeń i do 256 znaczników przerw. Po osiągnięciu limitu usuwane są najstarsze zakończone wpisy danego rodzaju. Licznik pominiętych wpisów jest widoczny w dzienniku.
+
+EventJournal łączy wpisy z dotychczasowymi regeneracjami i kodami sesji, oddzielając DEMO od auta. Obowiązuje data pierwszej obserwacji w lokalnym kalendarzu. Wpisy podsumowania pozostają po wygaśnięciu próbek i są dostępne w pełnym JSON. Format CSV pozostaje bez zmian. Powiadomienia użytkownika zachowują ograniczenie częstotliwości w Delivery. Test ręczny korzysta z osobnego identyfikatora i nie uruchamia mowy ani zapisu sesji.
+
 ## Rozbudowa
 
 Nowe adaptery dodawaj jako GATT z osobnymi UUID usługi, zapisu i odbioru. Nowy silnik wymaga odrębnego zestawu udokumentowanych odczytów, identyfikacji ECU i testów odpowiedzi. Nie rozszerzaj otwarcie zakresu usług. Nie przyjmuj ciągów poleceń z konfiguracji. Przed zmianą typów Codable zapewnij migrację i test odczytu starszych archiwów.
