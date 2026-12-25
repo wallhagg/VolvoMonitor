@@ -22,12 +22,13 @@ import UserNotifications
         }
       }.tint(.teal).environment(\.locale, Locale(identifier: vm.p.language))
         #if targetEnvironment(simulator)
-        .task {
-          if ProcessInfo.processInfo.arguments.contains("-MonitorDemoSmoke"),
-            vm.demo, !vm.running, vm.history.isEmpty {
-            vm.toggle()
+          .task {
+            if ProcessInfo.processInfo.arguments.contains("-MonitorDemoSmoke"),
+              vm.demo, !vm.running, vm.history.isEmpty
+            {
+              vm.toggle()
+            }
           }
-        }
         #endif
         .onChange(of: phase) { if phase == .active { vm.checkGap() } }
         .alert(vm.l("storageError"), isPresented: $vm.problem) { Button("OK") {} }
@@ -39,6 +40,20 @@ struct Diagnostics: View {
   var body: some View {
     NavigationStack {
       List {
+        Section {
+          NavigationLink {
+            VehicleReportView(vm: vm)
+          } label: {
+            Label(vm.l("reportTitle"), systemImage: "doc.text.magnifyingglass")
+          }
+          Label(vm.l("unconfirmed"), systemImage: "questionmark.circle").font(.footnote)
+        }
+        Section(vm.l("turbo")) {
+          ForEach([Metric.boostTarget, .boostActual, .boostDeviation, .boost]) { m in
+            LabeledContent(vm.l(m.rawValue), value: vm.format(m))
+          }
+          Text(vm.demo ? "DEMO" : vm.l("boostNote")).font(.footnote)
+        }
         Section("OBD-II · READ ONLY") {
           Button(vm.l("scanDTC")) { vm.scanPending = true }
             .disabled(vm.demo || vm.trip == nil || vm.scanPending || vm.scanResult == "scanning")
@@ -66,7 +81,11 @@ struct Diagnostics: View {
           }
         }
         Section(vm.l("measurements")) {
-          ForEach(Metric.allCases) { m in
+          ForEach(
+            Metric.allCases.filter {
+              ![Metric.boostTarget, .boostActual, .boostDeviation, .boost].contains($0)
+            }
+          ) { m in
             VStack(alignment: .leading) {
               LabeledContent(vm.l(m.rawValue), value: vm.format(m))
               if vm.demo {
@@ -81,19 +100,6 @@ struct Diagnostics: View {
                     + vm.l(vm.reported.contains(id) ? "supported" : "unavailable")
                 ).font(.caption)
               }
-            }
-          }
-        }
-        Section(vm.l("vehicleProfile")) {
-          Text("Volvo V40 II · 2012 · D4 · 130 kW")
-          Text("D5204T4 · Bosch EDC17CP48").bold()
-          Label(vm.l("unconfirmed"), systemImage: "questionmark.circle")
-          Text(vm.l("blocked")).font(.footnote)
-          if !vm.demo {
-            ForEach([122, 124, 139], id: \.self) { id in
-              LabeledContent(
-                String(format: "01 %02X", id),
-                value: vm.l(vm.reported.contains(id) ? "supported" : "unavailable"))
             }
           }
         }

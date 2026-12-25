@@ -22,6 +22,22 @@
 #endif
 #if canImport(SwiftData)
   extension StoreTests {
+    @MainActor func testVehicleReportExpiry() async throws {
+      let store = try Store(demo: false, inMemory: true)
+      var trip = Trip(start: Date().addingTimeInterval(-172800), demo: false)
+      trip.closed = true
+      trip.vehicleReport = VehicleReport(started: trip.start, transport: .wifi, supported: [12])
+      trip.vehicleReport?.calibrationIDs = ["TEST"]
+      trip.vehicleReport?.calibrationState = .read
+      try store.save(trip, sample: nil)
+      let recent = try XCTUnwrap(try store.load(days: 30).first)
+      XCTAssertEqual(recent.vehicleReport?.calibrationIDs, ["TEST"])
+      let expired = try XCTUnwrap(try store.load(days: 1).first)
+      XCTAssertNil(expired.vehicleReport)
+      XCTAssertEqual(expired.id, trip.id)
+      XCTAssertNil(try store.load(days: 30).first?.vehicleReport)
+    }
+
     @MainActor func testBackgroundExport() async throws {
       let store = try Store(demo: true, inMemory: true)
       let trip = Trip(start: Date(), demo: true)

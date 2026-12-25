@@ -34,6 +34,7 @@ import Network
   @Published var problem = false
   @Published var lastScan: Date?
   @Published var scanCodes = [Fault]()
+  @Published var calibrationPending = false
   @Published var scanPending = false
   @Published var scanResult = "idle"
   @Published var reported = Set<Int>()
@@ -159,6 +160,7 @@ import Network
     scanResult = "idle"
   }
   private func finish() {
+    calibrationPending = false
     if let t = trip {
       if t.active != nil { trip?.detect(nil, at: t.last, values: [:]) }
       trip?.closed = true
@@ -232,8 +234,10 @@ import Network
       publish(true)
     }
   }
-  private func ingest(_ input: Values, flag: Bool? = nil, isStatus: Bool = false, off: Bool = false)
-  {
+  private func ingest(
+    _ input: Values, flag: Bool? = nil, isStatus: Bool = false, off: Bool = false, pid: Int? = nil,
+    bytes: [UInt8] = []
+  ) {
     checkGap()
     let now = Date()
     lastInput = now
@@ -245,7 +249,13 @@ import Network
     if trip == nil && (input[.rpm] ?? 0) > 0 {
       trip = Trip(start: now, demo: demo)
       lastSaved = .distantPast
-      if !demo { scanPending = true }
+      if !demo {
+        trip?.vehicleReport = VehicleReport(started: now, transport: p.mode, supported: reported)
+        scanPending = true
+      }
+    }
+    if let pid {
+      trip?.vehicleReport?.record(pid, bytes: bytes, fields: input, flag: flag, at: now)
     }
     if var t = trip {
       // Gap markers exclude time without telemetry from all aggregates.
@@ -353,6 +363,28 @@ import Network
     var nextDiagnostic = Date.distantPast
     var anyResult = false
     while !Task.isCancelled {
+      if calibrationPending && !queue.confirmingStop
+        && trip?.vehicleReport?.calibrationState == .notRequested
+      {
+        do {
+          let ids = try await channel.calibration()
+          try Task.checkCancellation()
+          trip?.vehicleReport?.calibrationIDs = ids
+          trip?.vehicleReport?.calibrationState = .read
+        } catch LinkError.notAdvertised {
+          try Task.checkCancellation()
+          trip?.vehicleReport?.calibrationState = .notAdvertised
+        } catch LinkError.unsupported {
+          try Task.checkCancellation()
+          trip?.vehicleReport?.calibrationState = .noDataPID
+        } catch LinkError.malformed {
+          try Task.checkCancellation()
+          trip?.vehicleReport?.calibrationState = .invalidPID
+        }
+        calibrationPending = false
+        save()
+        continue
+      }
       if trip != nil && diagnostics.isEmpty && (scanPending || Date() >= nextScan) {
         scanPending = false
         scanResult = "scanning"
@@ -407,17 +439,28 @@ import Network
       let raw = try await channel.send(r)
       try Task.checkCancellation()
       // Do not retain fields whose support bits disappeared in a newer response.
-      if raw == "NO DATA" && id != 12 {
+      if raw == "NO DATA" {
+        trip?.vehicleReport?.failed(id, noData: true, at: Date())
+        if id == 12 { throw LinkError.unsupported }
         for metric in OBD.metrics[id] ?? [] { readings[metric] = nil }
         if id == 139 { ingest([:], isStatus: true) } else { refresh(Date()) }
         reported.remove(id)
         queue.ids.removeAll { $0 == id }
         continue
       }
-      let (v, flag) = try OBD.decode(id, OBD.payload(raw, for: r))
+      let bytes: [UInt8]
+      let v: Values
+      let flag: Bool?
+      do {
+        bytes = try OBD.payload(raw, for: r)
+        (v, flag) = try OBD.decode(id, bytes)
+      } catch {
+        trip?.vehicleReport?.failed(id, noData: false, at: Date())
+        throw error
+      }
       for metric in OBD.metrics[id] ?? [] where v[metric] == nil { readings[metric] = nil }
       if let rpm = v[.rpm] { queue.observe(rpm: rpm) }
-      ingest(v, flag: flag, isStatus: id == 139, off: queue.stopped)
+      ingest(v, flag: flag, isStatus: id == 139, off: queue.stopped, pid: id, bytes: bytes)
       if queue.stopped { return }
     }
   }

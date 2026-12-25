@@ -25,15 +25,20 @@ struct DPFView: View {
           if !vm.demo && vm.status == .unknown {
             Label(vm.l("noFlag"), systemImage: "info.circle").font(.footnote)
           }
+          if vm.status == .active, let type = vm.trip?.vehicleReport?.observation(139)?.activeType {
+            LabeledContent(vm.l("regenKind"), value: vm.l(type ? "regenActive" : "regenPassive"))
+          }
           if let start = vm.trip?.active?.start, vm.status == .active { Text(start, style: .timer) }
           if let end = all.last(where: { $0.result == .finished })?.end {
             LabeledContent(vm.l("lastBurn")) { Text(end, style: .relative) }
           }
           ForEach([
             Metric.soot, .grams, .ash, .differential, .inlet, .outlet, .since, .trigger, .interval,
+            .intervalMinutes,
           ]) { m in
             LabeledContent(vm.l(m.rawValue), value: vm.format(m))
           }
+          if !vm.demo { Text(vm.l("sootNote")).font(.footnote) }
         }
         Section(vm.l("statistics")) {
           Picker(vm.l("period"), selection: $period) {
@@ -87,6 +92,7 @@ struct HistoryView: View {
               exportingCSV = nil
             }
         }
+        if !vm.demo { Text(vm.l("privacyReport")).font(.footnote) }
         ForEach(vm.history) { trip in
           NavigationLink {
             Comparison(vm: vm, first: trip)
@@ -152,11 +158,19 @@ struct Comparison: View {
       }
       ForEach(selected) { t in
         Section(title(t)) {
+          if let report = t.vehicleReport {
+            NavigationLink(vm.l("reportTitle")) { VehicleReportView(vm: vm, archived: report) }
+          }
           LabeledContent(vm.l("distance"), value: vm.format(.since, t.measuredDistance))
           LabeledContent(vm.l("runtime"), value: vm.format(.runtime, t.engine))
           LabeledContent(vm.l("driving"), value: vm.format(.runtime, t.driving))
           LabeledContent(vm.l("average"), value: vm.format(.average, t.average))
-          ForEach([Metric.speed, .coolant, .oil, .inlet, .outlet, .ambient, .intake]) { m in
+          ForEach(
+            [
+              Metric.speed, .coolant, .oil, .inlet, .outlet, .ambient, .intake, .egt1, .egt2, .egt3,
+              .egt4,
+            ].filter { t.peaks[$0] != nil }
+          ) { m in
             LabeledContent(
               vm.l(m.rawValue),
               value: "Ø " + vm.format(m, m == .speed ? t.meanSpeed : t.mean(m)) + " · max "

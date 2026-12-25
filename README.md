@@ -1,8 +1,14 @@
-# Volvo Monitor
+# Volvo Monitor 1.1
 
 Natywny projekt SwiftUI dla iPhone’a z iOS 26. Profil docelowy to Volvo V40 II, 2012, 2.0 D4 177 KM, pięć cylindrów. Języki polski i angielski. Brak konta, serwera, reklam i zewnętrznych bibliotek. Aplikacja niezależna od producenta samochodu.
 
 **Status projektu** — kod aplikacji, widżetów i testów jest dostępny. Kompilację aplikacji i widżetów sprawdzono w Xcode na macOS, logikę także na Linuksie. Działanie na drodze, zgodność ECU, BLE, Wi-Fi i CarPlay wymagają prób na sprzęcie. Nie używaj jako jedynego przyrządu diagnostycznego.
+
+## Raport odczytów ECU
+
+Po rozpoczęciu sesji z adapterem wejdź w **Diagnostyka → Raport odczytów ECU**. Sprawdź flagę regeneracji, różnicę ciśnień i temperatury DPF. Przy każdym PID znajdziesz czas ostatniej odpowiedzi i rozwijane bajty danych, jeśli udało się je odczytać. Raport odróżnia brak obsługi PID, brak konkretnego pola, oczekiwanie na odczyt, brak danych oraz nieprawidłową odpowiedź. W historii sesji otworzysz zachowany raport. Demo pokazuje przykładowe pomiary i pomija raport ECU.
+
+Na postoju możesz wybrać **Odczytaj identyfikator kalibracji**. Aplikacja nie pobiera VIN. Raport JSON może zawierać CALID, prędkość, przebieg i czasy odczytów. Udostępniaj go świadomie. Nazwy D5204T4 i EDC17CP48 opisują zakładany profil. Weryfikacja egzemplarza wymaga danych referencyjnych.
 
 ## Pierwsze uruchomienie
 

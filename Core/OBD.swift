@@ -53,6 +53,22 @@ enum OBD {
     return result
   }
 
+  static func calibrationIDs(_ data: [UInt8]) throws -> [String] {
+    guard let count = data.first, count > 0, data.count == 1 + 16 * Int(count) else {
+      throw LinkError.malformed
+    }
+    return try stride(from: 1, to: data.count, by: 16).map { offset in
+      let record = data[offset..<(offset + 16)]
+      let field = record.prefix(while: { $0 != 0 })
+      guard field.allSatisfy({ (32...126).contains($0) }),
+        record.dropFirst(field.count).allSatisfy({ $0 == 0 || $0 == 32 }),
+        let id = String(bytes: field, encoding: .ascii)?.trimmingCharacters(in: .whitespaces),
+        !id.isEmpty
+      else { throw LinkError.malformed }
+      return id
+    }
+  }
+
   static func supported(_ b: [UInt8], base: Int) throws -> Set<Int> {
     guard b.count == 4 else { throw LinkError.malformed }
     return Set((0..<32).compactMap { i in (b[i / 8] & (128 >> (i % 8))) != 0 ? base + i + 1 : nil })
@@ -75,12 +91,15 @@ enum OBD {
     16: [.maf],
     31: [.runtime], 35: [.rail], 44: [.egrTarget], 51: [.barometer], 66: [.volts], 70: [.ambient],
     73: [.pedal],
-    92: [.oil], 94: [.rate, .consumption], 105: [.egr], 109: [.railTarget], 112: [.boostTarget],
-    122: [.differential], 124: [.inlet, .outlet], 139: [.trigger, .interval], 166: [.odometer],
+    92: [.oil], 94: [.rate, .consumption], 105: [.egr], 109: [.railTarget],
+    112: [.boostTarget, .boostActual, .boostDeviation], 120: [.egt1, .egt2, .egt3, .egt4],
+    122: [.differential], 124: [.inlet, .outlet], 139: [.trigger, .interval, .intervalMinutes],
+    166: [.odometer],
   ]
   static func decode(_ id: Int, _ b: [UInt8]) throws -> (Values, Bool?) {
     let lengths = [
-      12: 2, 16: 2, 31: 2, 35: 2, 66: 2, 94: 2, 105: 7, 109: 11, 112: 10, 122: 7, 124: 9, 139: 7,
+      12: 2, 16: 2, 31: 2, 35: 2, 66: 2, 94: 2, 105: 7, 109: 11, 112: 10, 120: 9, 122: 7, 124: 9,
+      139: 7,
       166: 4,
     ]
     guard let metric = metrics[id]?.first, b.count == lengths[id, default: 1] else {
@@ -101,7 +120,17 @@ enum OBD {
     case 94: values[metric] = word() / 20
     case 105: if b[0] & 2 != 0 { values[metric] = Double(b[2]) * 100 / 255 }
     case 109: if b[0] & 1 != 0 { values[metric] = word(1) / 10 }
-    case 112: if b[0] & 1 != 0 { values[metric] = word(1) / 3200 }
+    case 112:
+      if b[0] & 1 != 0 { values[.boostTarget] = word(1) / 3200 }
+      if b[0] & 2 != 0 { values[.boostActual] = word(3) / 3200 }
+      if let actual = values[.boostActual], let target = values[.boostTarget] {
+        values[.boostDeviation] = actual - target
+      }
+    case 120:
+      for (i, sensor) in [Metric.egt1, .egt2, .egt3, .egt4].enumerated() where b[0] & (1 << i) != 0
+      {
+        values[sensor] = word(1 + 2 * i) / 10 - 40
+      }
     case 122: if b[0] & 1 != 0 { values[metric] = Double(Int16(bitPattern: UInt16(word(1)))) / 10 }
     case 124:
       if b[0] & 1 != 0 { values[.inlet] = word(1) / 10 - 40 }
@@ -109,6 +138,7 @@ enum OBD {
     case 139:
       if b[0] & 1 != 0 { status = b[1] & 1 != 0 }
       if b[0] & 16 != 0 { values[.trigger] = Double(b[2]) * 100 / 255 }
+      if b[0] & 32 != 0 { values[.intervalMinutes] = word(3) }
       if b[0] & 64 != 0 { values[.interval] = word(5) }
     case 166: values[metric] = (word() * 65536 + word(2)) / 10
     default: values[metric] = a

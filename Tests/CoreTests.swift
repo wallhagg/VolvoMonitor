@@ -189,11 +189,14 @@ extension CoreTests {
       ATZ ATE0 ATL0 ATS1 ATH1 ATSP6 ATCAF1 ATCRA7E8
       0100 0120 0140 0160 0180 01A0
       0104 0105 010B 010C 010D 010F 0110 011F 0123 012C 0133 0142 0146 0149
-      015C 015E 0169 016D 0170 017A 017C 018B 01A6
-      020200 020C00 020D00 020500 020400 03 07 0A
+      015C 015E 0169 016D 0170 0178 017A 017C 018B 01A6
+      020200 020C00 020D00 020500 020400 03 07 0A 0900 0904
       """.split(whereSeparator: { $0.isWhitespace }).map(String.init))
     let reads = try (Request.pages + Request.sensors).map(Request.pid)
-    let all = Request.setup + Request.faults + Request.frozen + reads
+    let all =
+      Request.setup + Request.faults + Request.frozen + reads + [
+        Request.calibrationSupport, Request.calibrationID,
+      ]
     XCTAssertEqual(Set(all.map(\.text)), allowed)
     for r in all {
       XCTAssertEqual(try r.wire(), Data((r.text + "\r").utf8))
@@ -355,5 +358,139 @@ extension CoreTests {
       try Archive.stream(trips, csv: true, fetch: load) { _ in
         throw CocoaError(.fileWriteOutOfSpace)
       })
+  }
+}
+
+extension CoreTests {
+  func testBoostPairAndPartialSupport() throws {
+    var bytes: [UInt8] = [3, 0x19, 0, 0x12, 0xC0, 0, 0, 0, 0, 0]
+    let full = try OBD.decode(112, bytes).0
+    XCTAssertEqual(full[.boostTarget], 2)
+    XCTAssertEqual(full[.boostActual], 1.5)
+    XCTAssertEqual(full[.boostDeviation], -0.5)
+    XCTAssertNil(full[.boost])
+    for mask: UInt8 in [0, 1, 2, 0xFC] {
+      bytes[0] = mask
+      let v = try OBD.decode(112, bytes).0
+      XCTAssertNil(v[.boostDeviation])
+      XCTAssertEqual(v[.boostTarget] != nil, mask == 1)
+      XCTAssertEqual(v[.boostActual] != nil, mask == 2)
+    }
+  }
+
+  func testIndependentExhaustSensors() throws {
+    let bytes = try OBD.payload(
+      "7E8 10 0B 41 78 09 19 00 01\r7E8 21 00 01 00 01 90", for: Request.pid(120))
+    let v = try OBD.decode(120, bytes).0
+    XCTAssertEqual(v, [.egt1: 600, .egt4: 0])
+    XCTAssertThrowsError(try OBD.decode(120, Array(bytes.dropLast())))
+    XCTAssertEqual(try OBD.decode(120, [6, 0, 0, 0, 0, 1, 144, 0, 0]).0, [.egt2: -40, .egt3: 0])
+  }
+
+  func testRegenerationTypeAndIntervals() throws {
+    var report = VehicleReport(started: Date(), transport: .ble, supported: [139])
+    for (support, bits, type) in [
+      (0x73, 3, true as Bool?), (0x73, 1, false), (0x71, 3, nil), (0x72, 3, nil), (0x73, 2, nil),
+    ] {
+      let bytes: [UInt8] = [UInt8(support), UInt8(bits), 255, 1, 44, 2, 0]
+      let (v, flag) = try OBD.decode(139, bytes)
+      report.record(139, bytes: bytes, fields: v, flag: flag, at: Date())
+      XCTAssertEqual(report.observation(139)?.activeType, type)
+      XCTAssertEqual(v, [.trigger: 100, .intervalMinutes: 300, .interval: 512])
+    }
+    XCTAssertTrue(try OBD.decode(139, [3, 1, 255, 1, 44, 2, 0]).0.isEmpty)
+  }
+
+  func testReportDistinguishesZeroFromMissingAndFailure() throws {
+    let now = Date(timeIntervalSince1970: 12345)
+    var report = VehicleReport(started: now, transport: .wifi, supported: [124, 12, 139])
+    XCTAssertEqual(report.outcome(120), .notAdvertised)
+    XCTAssertEqual(report.outcome(124), .waitingForPID)
+    let bytes: [UInt8] = [1, 1, 144, 1, 144, 0, 0, 0, 0]
+    let v = try OBD.decode(124, bytes).0
+    report.record(124, bytes: bytes, fields: v, flag: nil, at: now)
+    XCTAssertEqual(report.outcome(124, metric: .inlet), .observedPID)
+    XCTAssertEqual(report.outcome(124, metric: .outlet), .missingField)
+    XCTAssertEqual(report.observation(124)?.fields["inlet"], 0)
+    report.record(139, bytes: [0, 1, 0, 0, 0, 0, 0], fields: [:], flag: nil, at: now)
+    XCTAssertEqual(report.outcome(139, flag: true), .missingField)
+    let decoder = JSONDecoder()
+    decoder.dateDecodingStrategy = .iso8601
+    let restored = try decoder.decode(VehicleReport.self, from: report.export())
+    XCTAssertFalse(restored.manufacturerVerified)
+    XCTAssertEqual(restored.advertised, [12, 124, 139])
+    XCTAssertEqual(restored.observation(124)?.payload, "01 01 90 01 90 00 00 00 00")
+    report.failed(124, noData: true, at: now)
+    XCTAssertNil(report.observation(124)?.payload)
+    XCTAssertEqual(report.outcome(124, metric: .inlet), .noDataPID)
+    report.failed(124, noData: false, at: now)
+    XCTAssertEqual(report.outcome(124), .invalidPID)
+  }
+
+  func testLegacyTripAndReportRoundTrip() throws {
+    var trip = Trip(start: Date(), demo: false)
+    let old = try JSONEncoder().encode(trip)
+    XCTAssertFalse(String(decoding: old, as: UTF8.self).contains("vehicleReport"))
+    XCTAssertNil(try JSONDecoder().decode(Trip.self, from: old).vehicleReport)
+    trip.vehicleReport = VehicleReport(started: trip.start, transport: .ble, supported: [12])
+    trip.vehicleReport?.calibrationIDs = ["TEST"]
+    let encoded = try JSONEncoder().encode(trip)
+    XCTAssertEqual(
+      try JSONDecoder().decode(Trip.self, from: encoded).vehicleReport?.calibrationIDs, ["TEST"])
+  }
+
+  func testCalibrationRecords() throws {
+    let record = Array("ABCDEFGHIJKLMNOP".utf8)
+    let padded: [UInt8] = [65, 66] + Array(repeating: 0, count: 14)
+    XCTAssertEqual(try OBD.calibrationIDs([2] + record + padded), ["ABCDEFGHIJKLMNOP", "AB"])
+    for malformed: [UInt8] in [
+      [], [0], [1] + [65], [2] + record, [1] + Array(repeating: 0, count: 16),
+      [1, 65, 0, 66] + Array(repeating: 0, count: 13), [1, 10] + record.dropLast(),
+    ] {
+      XCTAssertThrowsError(try OBD.calibrationIDs(malformed))
+    }
+    XCTAssertFalse(Request.approved("0902"))
+  }
+
+  @MainActor func testCalibrationRequiresRequestAndBitmap() async throws {
+    let adapter = ScriptAdapter(
+      ["ELM327 v2.1"] + Array(repeating: "OK", count: 7) + [
+        "7E8 06 41 00 00 10 00 00", "7E8 06 49 00 10 00 00 00",
+        "7E8 10 13 49 04 01 41 42 43\r7E8 21 44 45 46 47 48 49 4A\r7E8 22 4B 4C 4D 4E 4F 50",
+      ])
+    let channel = Channel(adapter)
+    do {
+      _ = try await channel.calibration()
+      XCTFail()
+    } catch LinkError.denied {}
+    try await channel.initialize()
+    for r in [Request.calibrationSupport, .calibrationID] {
+      do {
+        _ = try await channel.send(r)
+        XCTFail()
+      } catch LinkError.denied {}
+    }
+    XCTAssertEqual(adapter.sent.last, "0100")
+    let ids = try await channel.calibration()
+    XCTAssertEqual(ids, ["ABCDEFGHIJKLMNOP"])
+    do {
+      _ = try await channel.calibration()
+      XCTFail()
+    } catch LinkError.denied {}
+    XCTAssertEqual(adapter.sent, Request.setup.map(\.text) + ["0100", "0900", "0904"])
+  }
+
+  @MainActor func testNoCalibrationWhenUnsupported() async throws {
+    let adapter = ScriptAdapter(
+      ["ELM327 v2.1"] + Array(repeating: "OK", count: 7) + [
+        "7E8 06 41 00 00 10 00 00", "7E8 06 49 00 40 00 00 00",
+      ])
+    let channel = Channel(adapter)
+    try await channel.initialize()
+    do {
+      _ = try await channel.calibration()
+      XCTFail()
+    } catch LinkError.notAdvertised {}
+    XCTAssertEqual(adapter.sent, Request.setup.map(\.text) + ["0100", "0900"])
   }
 }

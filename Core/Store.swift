@@ -36,10 +36,15 @@
       var trips = [Trip]()
       for row in try context.fetch(FetchDescriptor<Summary>()) {
         var t = try JSONDecoder().decode(Trip.self, from: row.payload)
-        if !t.closed {
+        let expireReport = t.vehicleReport != nil && t.last < limit
+        if expireReport { t.vehicleReport = nil }
+        let recover = !t.closed
+        if recover {
           t.detect(nil, at: t.last, values: [:])
           t.gaps += 1
           t.closed = true
+        }
+        if recover || expireReport {
           row.payload = try JSONEncoder().encode(t)
         }
         trips.append(t)

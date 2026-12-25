@@ -1,5 +1,12 @@
 # Zmiany
 
+## 1.1 (2)
+
+- Raport sesji w diagnostyce i historii, eksport JSON, maski dostępności i ostatnie odpowiedzi ECU. Starsze sesje otwierają się bez raportu.
+- Opcjonalny CALID po osobnej bitmapie dostępności. Brak zapytań o VIN oraz usług producenta.
+- Zmierzone i zadane doładowanie z odchyłką, cztery czujniki EGT, typ trwającej regeneracji i średni czas między cyklami, zależnie od obsługi przez ECU.
+- Testy dekoderów i uprawnień kanału, retencja raportów, weryfikacja wersji obu pakietów IPA i nowych pomiarów w symulatorze.
+
 ## 1.0 (1) — wersja rozwojowa, niewydana
 
 - Pierwszy projekt iOS 26 i rozszerzenie WidgetKit, języki PL/EN oraz symulacja.

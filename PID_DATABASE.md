@@ -20,15 +20,20 @@ Zapytanie 01 PID, odpowiedź 41 PID A B … w kolejności sieciowej. U(X,Y) = 25
 | 5E | 2 | U(A,B)/20 l/h |
 | 69 | 7 | A bit 1, rzeczywisty EGR A, 100C/255 % |
 | 6D | 11 | A bit 0, zadane ciśnienie paliwa U(B,C)/10 bar |
-| 70 | 10 | A bit 0, zadane ciśnienie bezwzględne U(B,C)/3200 bar |
+| 70 | 10 | A bity 0 i 1, ciśnienie bezwzględne A zadane U(B,C)/3200 bar oraz zmierzone U(D,E)/3200 bar. Odchyłka = pomiar − zadane w tej samej odpowiedzi |
+| 78 | 9 | A bity 0–3, EGT bank 1, czujniki 1–4, kolejne pary B:C do H:I, U/10−40 °C. Położenie względem filtra nieustalone |
 | 7A | 7 | A bit 0, różnica ciśnień DPF bank 1, S(B,C)/10 mbar |
 | 7C | 9 | A bity 0 i 1, wlot i wylot DPF bank 1, U(B,C)/10−40 oraz U(D,E)/10−40 °C |
-| 8B | 7 | A bit 0 udostępnia B bit 0 regeneracji. A bit 4 udostępnia 100C/255 % progu wyzwolenia. A bit 6 udostępnia średni odstęp U(F,G) km |
+| 8B | 7 | A bit 0 udostępnia B bit 0 regeneracji. Przy trwającej regeneracji i ustawionym A bit 1, B bit 1 oznacza typ aktywny (1) lub pasywny (0). A bit 4 udostępnia 100C/255 % progu wyzwolenia. A bit 5 udostępnia średni odstęp U(D,E) min. A bit 6 udostępnia średni odstęp U(F,G) km |
 | A6 | 4 | 32-bitowa liczba bez znaku /10 km |
 
 Bit 0 jest najmniej znaczący. Wskaźnik wyzwolenia nie jest miarą masy ani zapełnienia sadzą. W danych rzeczywistych sadza, popiół i korekty wtrysków pozostają niedostępne. Obliczenia aplikacji obejmują doładowanie względne (MAP−atmosfera)/100 bar, chwilowe 100 × l/h / km/h powyżej 1 km/h, spalanie sesji i przybliżony dystans od końca na podstawie bieżącego i końcowego wskazania drogomierza. Czas od cyklu to czas kalendarzowy od zaobserwowanego końca.
 
 Stan aktywny wymaga flagi ECU. Początek oznacza pierwszy zaobserwowany stan aktywny. Zanik flagi oznacza zaobserwowany koniec, bez gwarancji skutecznego oczyszczenia. Wyłączenie silnika przy aktywnej fladze daje wynik prawdopodobnego przerwania. Utrata danych lub zatrzymanie przez użytkownika daje wynik nieznany. Nie estymujemy regeneracji na podstawie samej temperatury. Statystyki obejmują wyłącznie obserwowane zdarzenia. Średni odstęp lokalny liczony jest między przebiegami początkowymi zakończonych cykli.
+
+## Opcjonalny identyfikator kalibracji
+
+Po wybraniu odczytu aplikacja sprawdza bitmapę 09 00. Odczyt 09 04 wymaga maski 0x10 w pierwszym bajcie danych bitmapy. Po 49 04 wymagany jest dodatni licznik i dokładnie tyle rekordów po 16 bajtów ASCII z dopuszczalnym dopełnieniem spacjami lub zerami. Błędne rekordy unieważniają całość. CALID pozwala porównać wersję kalibracji z dokumentacją. Identyfikacja wariantu sprzętowego i odczyty producenta pozostają niepotwierdzone. Źródła porównawcze to [python-OBD](https://github.com/brendan-w/python-OBD/blob/a378bdd81d58c67d08050e4244173a9a7dbda73d/obd/commands.py) i [OBD2-Scantool](https://github.com/AustinMurphy/OBD2-Scantool/blob/2a1412330b58a6eea010d724b690034dea7175c1/obd2.py).
 
 ## Volvo — wyłącznie notatki z przeglądu
 

@@ -1,7 +1,7 @@
 import Foundation
 
 enum LinkError: Error {
-  case denied, busy, timeout, lost, malformed, incompatible, unsupported
+  case notAdvertised, denied, busy, timeout, lost, malformed, incompatible, unsupported
 }
 
 struct Request: Equatable {
@@ -11,16 +11,22 @@ struct Request: Equatable {
     Request.init)
   static let pages = Array(stride(from: 0, through: 160, by: 32))
   static let sensors = [
-    4, 5, 11, 12, 13, 15, 16, 31, 35, 44, 51, 66, 70, 73, 92, 94, 105, 109, 112, 122, 124, 139, 166,
+    4, 5, 11, 12, 13, 15, 16, 31, 35, 44, 51, 66, 70, 73, 92, 94, 105, 109, 112, 120, 122, 124, 139,
+    166,
   ]
+  static let calibrationSupport = Request("0900")
+  static let calibrationID = Request("0904")
   static let faults = ["03", "07", "0A"].map(Request.init)
   static let frozen = ["020200", "020C00", "020D00", "020500", "020400"].map(Request.init)
   static func pid(_ id: Int) throws -> Request {
     guard pages.contains(id) || sensors.contains(id) else { throw LinkError.denied }
     return Request(String(format: "01%02X", id))
   }
-  private static let allowlist = Set(
-    (setup + faults + frozen).map(\.text) + (pages + sensors).map { String(format: "01%02X", $0) })
+  private static let fixed: [Request] =
+    setup + faults + frozen + [calibrationSupport, calibrationID]
+  private static let allowlist: Set<String> = Set(
+    fixed.map(\.text)
+      + (pages + sensors).map { String(format: "01%02X", $0) })
   static func approved(_ text: String) -> Bool {
     text.utf8.allSatisfy { $0 < 128 } && allowlist.contains(text)
   }
@@ -53,6 +59,7 @@ struct Transmission {
   private let adapter: Adapter
   private var busy = false
   private var started = false
+  private var requestedCalibration = false
   private var permitted = Set<String>()
   private var next = ContinuousClock.now
   init(_ adapter: Adapter) { self.adapter = adapter }
@@ -83,6 +90,17 @@ struct Transmission {
       permitted.remove(request.text)
     }
     return raw
+  }
+
+  // Only from a user action, once per initialized connection. Mode 09 has its own bitmap.
+  func calibration() async throws -> [String] {
+    guard !busy, !permitted.isEmpty, !requestedCalibration else { throw LinkError.denied }
+    requestedCalibration = true
+    let bitmap = try await transfer(.calibrationSupport)
+    let available = try OBD.supported(OBD.payload(bitmap, for: .calibrationSupport), base: 0)
+    guard available.contains(4) else { throw LinkError.notAdvertised }
+    let raw = try await transfer(.calibrationID)
+    return try OBD.calibrationIDs(OBD.payload(raw, for: .calibrationID))
   }
 
   @discardableResult

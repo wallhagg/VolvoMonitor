@@ -35,6 +35,7 @@ struct Trip: Codable, Identifiable {
   var burns = [Burn]()
   var faults = [Fault]()
   var freeze = Values(), freezeCode: String?
+  var vehicleReport: VehicleReport?
   var gaps = 0
   var measuredDistance: Double? { speedSeconds > 0 ? distance : nil }
   var meanSpeed: Double? { speedSeconds > 0 ? distance * 3600 / speedSeconds : nil }
@@ -74,7 +75,9 @@ struct Trip: Codable, Identifiable {
         burns[burns.count - 1] = burn
       }
     }
-    for m in [Metric.coolant, .oil, .speed, .inlet, .outlet, .ambient, .intake] {
+    for m in [
+      Metric.coolant, .oil, .speed, .inlet, .outlet, .ambient, .intake, .egt1, .egt2, .egt3, .egt4,
+    ] {
       if let x = v[m] {
         peaks[m] = max(peaks[m] ?? x, x)
         totals[m, default: 0] += x * dt

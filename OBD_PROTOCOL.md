@@ -12,6 +12,7 @@ Request ma prywatny konstruktor i zamknięte listy. Zapis do CBPeripheral lub NW
 | CAN | ATSP6, ATCAF1, ATCRA7E8 | Protokół 6, formatowanie CAN, filtr odpowiedzi silnika |
 | Dostępność | 0100, 0120, 0140, 0160, 0180, 01A0 | Kolejna strona tylko przy ustawionym bicie kontynuacji |
 | Pomiary | 01 z PID w bazie | Tylko przy potwierdzonym bicie wsparcia |
+| Kalibracja | 0900, warunkowo 0904 | Tylko na żądanie, raz na połączenie. 0904 wymaga potwierdzenia w 0900. Brak 0902 (VIN) |
 | DTC | 03, 07, 0A | Zapisane, oczekujące, trwałe |
 | Freeze Frame | 020200, 020C00, 020D00, 020500, 020400 | Ramka 00, kod, obroty, prędkość, płyn, obciążenie |
 

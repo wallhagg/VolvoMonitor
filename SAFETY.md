@@ -11,6 +11,8 @@ Przegląd kodu aplikacji, testy symulowanego adaptera i kontrola formatu odpowie
 5. Ograniczenie do jednej odpowiedzi naraz, odstęp minimum 250 ms między startami wysyłki w kanale, opóźnienie ponowienia po błędzie. Timeout lub zerwanie unieważnia uprawnienia kanału. Zabronione jest powtórne inicjalizowanie tego samego kanału. Trzy odczyty zerowych RPM zatrzymują pracę. Pełny brak odpowiedzi nie jest dowodem wyłączenia silnika.
 6. Sprawdzone adres 7E8, PCI, długość, kolejność ramek, tryb odpowiedzi, PID, numer Freeze Frame i bity maski. Niepełne dane nie zastępują odczytu. Przerwa połączenia nie oznacza zakończenia regeneracji. Moduł nie prognozuje następnego cyklu.
 
+7. W wersji 1.1 dodano odczyt temperatur 0178 po sprawdzeniu maski oraz wydzieloną metodę odczytu kalibracji. Kanał odrzuca 0900 i 0904 przez zwykłe send. Wyłącznie przycisk użytkownika zleca sekwencję po inicjalizacji. Jedna próba na połączenie, bez automatycznych ponowień. Brak bitu obsługi, błąd lub brak odpowiedzi bitmapy kończy próbę przed 0904. Testy obejmują odmowę przed inicjalizacją, drugą próbę, brak bitu oraz kolejność i format pozytywnej odpowiedzi. Dane raportu nie służą do tworzenia zapytań.
+
 ## Znalezione ryzyka i zmiany
 
 - Wcześniej wyłącznie kolejka uwzględniała bitmapy. Dodatkową blokadę wprowadzono w samym kanale. Transport przyjmuje wyłącznie pakiet utworzony przez kanał.

@@ -4,20 +4,22 @@ enum Metric: String, Codable, CaseIterable, Identifiable {
   case rpm, speed, coolant, oil, intake, ambient, load, map, boost, boostTarget, barometer
   case rail, railTarget, maf, pedal, egr, egrTarget, volts, rate, consumption, average, runtime,
     odometer
+  case boostActual, boostDeviation, egt1, egt2, egt3, egt4, intervalMinutes
   case differential, inlet, outlet, soot, grams, ash, since, trigger, interval
   var id: String { rawValue }
-  var calculated: Bool { [.boost, .consumption, .average, .since].contains(self) }
+  var calculated: Bool { [.boost, .boostDeviation, .consumption, .average, .since].contains(self) }
   var unit: String {
     switch self {
     case .rpm: return "rpm"
     case .speed: return "km/h"
-    case .coolant, .oil, .intake, .ambient, .inlet, .outlet: return "°C"
-    case .boost, .boostTarget, .rail, .railTarget: return "bar"
+    case .coolant, .oil, .intake, .ambient, .inlet, .outlet, .egt1, .egt2, .egt3, .egt4: return "°C"
+    case .boost, .boostTarget, .boostActual, .boostDeviation, .rail, .railTarget: return "bar"
     case .map, .barometer: return "kPa"
     case .maf: return "g/s"
     case .volts: return "V"
     case .rate: return "l/h"
     case .consumption, .average: return "l/100 km"
+    case .intervalMinutes: return "min"
     case .runtime: return "s"
     case .odometer, .since, .interval: return "km"
     case .grams, .ash: return "g"
@@ -50,7 +52,10 @@ enum Metric: String, Codable, CaseIterable, Identifiable {
       }
     }
     let digits =
-      [.rpm, .runtime, .speed].contains(self) ? 0 : (self == .boost || u == "psi" ? 2 : 1)
+      [.rpm, .runtime, .speed].contains(self)
+      ? 0
+      : ([Metric.boost, .boostTarget, .boostActual, .boostDeviation].contains(self) || u == "psi"
+        ? 2 : 1)
     return String(format: "%.*f %@", digits, v, u)
   }
 }
