@@ -16,6 +16,8 @@ Każdy etap dotyczy implementacji w repozytorium. Walidacja iOS i auta jest osob
 
 - [x] 12. Analiza i filtrowanie cykli DPF, wykresy próbek z zakresu czasu, dedykowany eksport, zgodność z historią 1.1.
 
+- [x] 13. Historia DTC, porównania, częściowe odpowiedzi, zachowanie ramek i eksport wybranego skanu.
+
 ## Otwarte punkty
 - [ ] Sprawdzić interaktywne działanie alertów, widżetów, SwiftData na dysku i ActivityKit na iPhonie.
 - [ ] Sprawdzić podpis obu celów, profile i instalację na iPhonie. Weryfikacja CarPlay i bieżących wytycznych Apple pozostaje otwarta.

@@ -17,7 +17,7 @@ import UserNotifications
           }
           Tab("DPF", systemImage: "aqi.medium") { DPFView(vm: vm).id(vm.demo) }
           Tab(vm.l("history"), systemImage: "chart.xyaxis.line") { HistoryView(vm: vm).id(vm.demo) }
-          Tab(vm.l("diagnostics"), systemImage: "stethoscope") { Diagnostics(vm: vm) }
+          Tab(vm.l("diagnostics"), systemImage: "stethoscope") { Diagnostics(vm: vm).id(vm.demo) }
           Tab(vm.l("settings"), systemImage: "gearshape") { SettingsView(vm: vm) }
         }
       }.tint(.teal).environment(\.locale, Locale(identifier: vm.p.language))
@@ -55,29 +55,26 @@ struct Diagnostics: View {
           Text(vm.demo ? "DEMO" : vm.l("boostNote")).font(.footnote)
         }
         Section("OBD-II · READ ONLY") {
-          Button(vm.l("scanDTC")) { vm.scanPending = true }
-            .disabled(vm.demo || vm.trip == nil || vm.scanPending || vm.scanResult == "scanning")
-          if !vm.demo { Text(vm.l(vm.scanResult)) }
-          if let scan = vm.lastScan, vm.connected {
-            Text(vm.l("lastScan") + " · " + scan.formatted()).font(.caption)
-            if vm.scanCodes.isEmpty && vm.scanResult == "read" { Text(vm.l("noCodes")) }
-            ForEach(vm.scanCodes) { f in LabeledContent(vm.l(f.category), value: f.code) }
+          NavigationLink {
+            ScanHistoryView(vm: vm)
+          } label: {
+            Label(vm.l("dtcHistory"), systemImage: "clock.arrow.circlepath")
           }
-          if let trip = vm.history.first {
+          Button(vm.l("scanDTC")) { vm.scanPending = true }
+            .disabled(
+              vm.demo || !vm.connected || vm.trip == nil || vm.scanPending
+                || vm.scanResult == "scanning")
+          if vm.scanResult == "scanning" || vm.scanPending {
+            ProgressView(vm.l("scanning"))
+          } else if let last = vm.trip?.scans?.last, vm.connected {
+            Text(
+              vm.l("lastScan") + " · " + last.updated.formatted(date: .abbreviated, time: .standard)
+            ).font(.caption)
+            ScanSummary(vm: vm, scan: last)
+          }
+          if let trip = vm.history.first, !trip.faults.isEmpty {
             Text(vm.l("recorded") + " · " + trip.start.formatted()).font(.caption)
-            ForEach(trip.faults) { f in
-              VStack(alignment: .leading, spacing: 4) {
-                Text(f.code + " · " + vm.l(f.category)).bold()
-                Text(vm.l(f.code) == f.code ? vm.l("unknownCode") : vm.l(f.code))
-                Text(f.time.formatted()).font(.caption)
-              }
-            }
-            if let code = trip.freezeCode {
-              Text("Freeze Frame · " + code)
-              ForEach(Metric.allCases.filter { trip.freeze[$0] != nil }) { m in
-                LabeledContent(vm.l(m.rawValue), value: vm.format(m, trip.freeze[m]))
-              }
-            }
+            ForEach(trip.faults) { fault in FaultRow(vm: vm, fault: fault) }
           }
         }
         Section(vm.l("measurements")) {

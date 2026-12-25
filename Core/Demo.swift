@@ -36,3 +36,31 @@ struct Demo {
     ]
   }
 }
+
+extension Demo {
+  // Synthetic ELM replies pass through the same parser, without opening a channel.
+  func diagnosticScan(at time: Date) throws -> DTCScan? {
+    let stored: String
+    switch tick {
+    case 8, 120: stored = "7E8 02 43 00"
+    case 70: stored = "7E8 04 43 01 04 01"
+    case 90: stored = "NO DATA"
+    default: return nil
+    }
+    var replies = [stored, "7E8 02 47 00", "7E8 02 4A 00"]
+    if tick == 70 {
+      replies += [
+        "7E8 05 42 02 00 04 01", "7E8 05 42 0C 00 1F 40",
+        "7E8 04 42 0D 00 64", "7E8 04 42 05 00 82", "7E8 04 42 04 00 80",
+      ]
+    } else {
+      replies.append("NO DATA")
+    }
+    var scan = DTCScan(at: time, demo: true)
+    for reply in replies {
+      guard let request = scan.next else { throw LinkError.malformed }
+      try scan.receive(reply, for: request, at: time)
+    }
+    return scan
+  }
+}

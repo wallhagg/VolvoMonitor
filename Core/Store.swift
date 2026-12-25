@@ -38,13 +38,20 @@
         var t = try JSONDecoder().decode(Trip.self, from: row.payload)
         let expireReport = t.vehicleReport != nil && t.last < limit
         if expireReport { t.vehicleReport = nil }
+        let scanCount = t.scans?.count
+        t.scans?.removeAll { $0.updated < limit }
+        if t.scans?.isEmpty == true {
+          t.scans = nil
+          t.freeze = [:]
+          t.freezeCode = nil
+        }
         let recover = !t.closed
         if recover {
           t.detect(nil, at: t.last, values: [:])
           t.gaps += 1
           t.closed = true
         }
-        if recover || expireReport {
+        if recover || expireReport || t.scans?.count != scanCount {
           row.payload = try JSONEncoder().encode(t)
         }
         trips.append(t)

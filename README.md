@@ -1,8 +1,14 @@
-# Volvo Monitor 1.2
+# Volvo Monitor 1.3
 
 Natywny projekt SwiftUI dla iPhone’a z iOS 26. Profil docelowy to Volvo V40 II, 2012, 2.0 D4 177 KM, pięć cylindrów. Języki polski i angielski. Brak konta, serwera, reklam i zewnętrznych bibliotek. Aplikacja niezależna od producenta samochodu.
 
 **Status projektu** — kod aplikacji, widżetów i testów jest dostępny. Kompilację aplikacji i widżetów sprawdzono w Xcode na macOS, logikę także na Linuksie. Działanie na drodze, zgodność ECU, BLE, Wi-Fi i CarPlay wymagają prób na sprzęcie. Nie używaj jako jedynego przyrządu diagnostycznego.
+
+## Historia skanów DTC w wersji 1.3
+
+Wybierz **Diagnostyka → Historia skanów DTC**. Wyszukaj kod, np. P0401, otwórz skan i wybierz wcześniejszy odczyt tego samego samochodu. Aplikacja porównuje osobno kody zapisane (03), oczekujące (07) i trwałe (0A) z ECU silnika. Brak lub błąd odpowiedzi w danej kategorii wyłącza jej porównanie. Samo zniknięcie kodu nie dowodzi usunięcia przyczyny. Aplikacja nie identyfikuje automatycznie pojazdu.
+
+W szczegółach widać daty, opisy dostępnych kodów i parametry ramki Freeze Frame 00, o ile sterownik je zwrócił. Skorzystaj z **Udostępnij skan JSON**, aby przekazać pojedynczy odczyt. Plik może zawierać czas i prędkość. Szczegóły skanów podlegają retencji próbek. W starszych sesjach pozostaje dotychczasowe podsumowanie. Demo generuje cztery skany, w tym P0401 z ramką i niepełny odczyt. Funkcja kasowania błędów pozostaje niedostępna.
 
 ## Historia DPF w wersji 1.2
 

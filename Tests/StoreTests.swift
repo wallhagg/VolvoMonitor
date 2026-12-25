@@ -58,6 +58,22 @@
       XCTAssertTrue(data[1].gap)
     }
 
+    @MainActor func testScanRetentionPreservesSessionCodes() async throws {
+      let store = try Store(demo: true, inMemory: true)
+      let time = Date().addingTimeInterval(-172800)
+      var t = Trip(start: time, demo: true)
+      t.keep(try XCTUnwrap(Demo(tick: 70).diagnosticScan(at: time)))
+      t.closed = true
+      try store.save(t, sample: nil)
+      XCTAssertEqual(try store.load(days: 30).first?.scans?.first?.freeze[.rpm], 2000)
+      let old = try XCTUnwrap(try store.load(days: 1).first)
+      XCTAssertNil(old.scans)
+      XCTAssertNil(old.freezeCode)
+      XCTAssertTrue(old.freeze.isEmpty)
+      XCTAssertEqual(old.faults.first?.code, "P0401")
+      XCTAssertNil(try store.load(days: 30).first?.scans)
+    }
+
     @MainActor func testBackgroundExport() async throws {
       let store = try Store(demo: true, inMemory: true)
       let trip = Trip(start: Date(), demo: true)

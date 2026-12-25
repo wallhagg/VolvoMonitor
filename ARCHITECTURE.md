@@ -23,6 +23,12 @@ CycleAnalysis przypisuje obserwacje do lokalnego okresu według daty pierwszej a
 
 CycleExport buduje osobny zestaw pól CSV/JSON w jednostkach metrycznych. Eksport obejmuje również wyniki nieznane, o ile obserwacja ma czas końcowy. Zachowuje informację o źródle, statusie i obserwacji początku. Brak pola observedStart w JSON lub pusta kolumna observed_start w CSV oznacza zapis sprzed 1.2. Czasy oznaczają ramy obserwacji. Eksport DPF pomija identyfikatory sesji i kalibracji, surowe ramki, kody usterek oraz próbki jazdy.
 
+## Historia skanów od 1.3
+
+Monitor tworzy nowy DTCScan dla każdego odczytu. Po każdej odpowiedzi zapisuje stan pod tym samym identyfikatorem w Trip.scans. Rozłączenie pozostawia zapis z odebranymi odpowiedziami. Niezakończony skan bez żadnej odpowiedzi nie tworzy wpisu. Lista aktywnych zapytań powstaje wyłącznie ze stałych Request. Historia nie jest wznawiana po połączeniu. Ostatnie polecenie Freeze Frame nie warunkuje ważności niezależnych odpowiedzi DTC. Zapisy skanu nie zmieniają czasu ostatniej próbki telemetrycznej.
+
+Wczytanie magazynu usuwa szczegółowe skany starsze niż okres retencji. Zachowane zostają kody wykryte w sesji. Zbiorczy JSON historii zawiera zachowane skany, a dotychczasowy CSV podsumowuje kody sesji i jej ostatnią ramkę. Dedykowany JSON skanu zawiera tylko wyniki kategorii, czasy, kody i odczyty ramki z jednostkami. Historia pojazdu jest wspólna dla BLE i Wi-Fi. Użytkownik wybiera skany tego samego auta. Tryb demo korzysta z osobnego magazynu.
+
 ## Rozbudowa
 
 Nowe adaptery dodawaj jako GATT z osobnymi UUID usługi, zapisu i odbioru. Nowy silnik wymaga odrębnego zestawu udokumentowanych odczytów, identyfikacji ECU i testów odpowiedzi. Nie rozszerzaj otwarcie zakresu usług. Nie przyjmuj ciągów poleceń z konfiguracji. Przed zmianą typów Codable zapewnij migrację i test odczytu starszych archiwów.

@@ -13,6 +13,8 @@ Przegląd kodu aplikacji, testy symulowanego adaptera i kontrola formatu odpowie
 
 7. W wersji 1.1 dodano odczyt temperatur 0178 po sprawdzeniu maski oraz wydzieloną metodę odczytu kalibracji. Kanał odrzuca 0900 i 0904 przez zwykłe send. Wyłącznie przycisk użytkownika zleca sekwencję po inicjalizacji. Jedna próba na połączenie, bez automatycznych ponowień. Brak bitu obsługi, błąd lub brak odpowiedzi bitmapy kończy próbę przed 0904. Testy obejmują odmowę przed inicjalizacją, drugą próbę, brak bitu oraz kolejność i format pozytywnej odpowiedzi. Dane raportu nie służą do tworzenia zapytań.
 
+8. Wersja 1.3 rozdziela wyniki według kategorii. DTCScan.next wybiera zapytania ze stałych list Request.faults i Request.frozen. Po braku, błędzie lub zerowym kodzie ramki 00 omija dalsze odczyty ramki. Skan historyczny nie trafia do kolejki wysyłki. Porównanie pomija kategorię przy braku dwóch poprawnych odpowiedzi. Wynik kodów jest niezależny od dostępności ramki 00. Demo przetwarza syntetyczne odpowiedzi w pamięci, bez sprzętu.
+
 ## Znalezione ryzyka i zmiany
 
 - Wcześniej wyłącznie kolejka uwzględniała bitmapy. Dodatkową blokadę wprowadzono w samym kanale. Transport przyjmuje wyłącznie pakiet utworzony przez kanał.

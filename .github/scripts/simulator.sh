@@ -39,6 +39,11 @@ for _ in range(90):
         if len(trips) >= 2 and all(t["demo"] and t["closed"] for t in trips):
             assert {"finished", "interrupted"} <= burns, last
             assert "P0401" in codes and any(s["gap"] for s in samples), last
+            scans = [s for trip in trips for s in trip.get("scans", [])]
+            assert len(scans) == 4 and all(s["demo"] for s in scans), last
+            assert any(s.get("freezeCode") == "P0401" and "rpm" in s["freeze"] for s in scans), last
+            assert any(s["responses"].get("03") == "noDataPID" for s in scans), last
+            last += f", {len(scans)} DTC scans"
             cycles = [b for trip in trips for b in trip["burns"]]
             assert all(b["observedStart"] and b["kind"] == "regenActive" for b in cycles), last
             assert all(b["peakPressure"] > 0 and b["peak"] > 0 for b in cycles), last

@@ -166,6 +166,15 @@ struct Comparison: View {
       }
       ForEach(selected) { t in
         Section(title(t)) {
+          if t.scans?.isEmpty == false {
+            NavigationLink(vm.l("dtcHistory")) { ScanHistoryView(vm: vm, tripID: t.id) }
+          }
+          if let code = t.freezeCode, t.scans == nil {
+            Text("Freeze Frame · " + code)
+            ForEach(Metric.allCases.filter { t.freeze[$0] != nil }) { m in
+              LabeledContent(vm.l(m.rawValue), value: vm.format(m, t.freeze[m]))
+            }
+          }
           if let report = t.vehicleReport {
             NavigationLink(vm.l("reportTitle")) { VehicleReportView(vm: vm, archived: report) }
           }

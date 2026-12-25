@@ -32,8 +32,12 @@ import Network
   @Published var services = [NWEndpoint]()
   @Published var endpoint: NWEndpoint?
   @Published var problem = false
-  @Published var lastScan: Date?
-  @Published var scanCodes = [Fault]()
+  private var draft: DTCScan?
+  var scanHistory: [DTCScan] {
+    history.flatMap { $0.scans ?? [] }.filter { $0.id != draft?.id }.sorted {
+      $0.started > $1.started
+    }
+  }
   @Published var calibrationPending = false
   @Published var scanPending = false
   @Published var scanResult = "idle"
@@ -163,13 +167,12 @@ import Network
   }
   private func finish() {
     calibrationPending = false
+    draft = nil
     if let t = trip {
       if t.active != nil { trip?.detect(nil, at: t.last, values: [:]) }
       trip?.closed = true
       save()
     }
-    lastScan = nil
-    scanCodes = []
     trip = nil
     connected = false
     lastInput = nil
@@ -185,7 +188,7 @@ import Network
     guard let t = trip else { return }
     if history.first?.id == t.id { history[0] = t } else { history.insert(t, at: 0) }
     do { try store?.save(t, sample: sample) } catch { problem = true }
-    lastSaved = Date()
+    if sample != nil { lastSaved = Date() }
   }
   private func gap() {
     if var t = trip {
@@ -298,12 +301,13 @@ import Network
     }
     publish()
   }
-  private func fault(_ code: String, _ category: String) {
-    let f = Fault(category: category, code: code, time: Date())
-    if !scanCodes.contains(where: { $0.id == f.id }) { scanCodes.append(f) }
-    guard trip != nil, trip?.faults.contains(where: { $0.id == f.id }) == false else { return }
-    trip?.faults.append(f)
-    if known.insert(f.id).inserted { delivery.notify(.newFault, p: p) }
+  private func keep(_ scan: DTCScan) {
+    guard trip != nil, scan.demo == demo else { return }
+    trip?.keep(scan)
+    for fault in scan.faults where known.insert(fault.id).inserted {
+      delivery.notify(.newFault, p: p)
+    }
+    scanResult = scan.next == nil ? scan.status : "scanning"
     save()
   }
   private func simulate(_ token: UUID) async {
@@ -317,7 +321,7 @@ import Network
         continue
       }
       ingest(d.values, flag: d.active, isStatus: true, off: d.interrupted || d.stopped)
-      if tick == 70 { fault("P0401", "03") }
+      if let scan = try? d.diagnosticScan(at: Date()) { keep(scan) }
       if d.interrupted { finish() }
       try? await Task.sleep(for: .seconds(1))
     }
@@ -364,10 +368,8 @@ import Network
     try Task.checkCancellation()
     reported = supported
     var queue = try PollQueue(supported: supported)
-    var diagnostics = [Request]()
     var nextScan = Date.distantFuture
     var nextDiagnostic = Date.distantPast
-    var anyResult = false
     while !Task.isCancelled {
       if calibrationPending && !queue.confirmingStop
         && trip?.vehicleReport?.calibrationState == .notRequested
@@ -391,50 +393,25 @@ import Network
         save()
         continue
       }
-      if trip != nil && diagnostics.isEmpty && (scanPending || Date() >= nextScan) {
+      if trip != nil && draft == nil && (scanPending || Date() >= nextScan) {
         scanPending = false
         scanResult = "scanning"
-        lastScan = nil
-        scanCodes = []
-        diagnostics = Request.faults + Request.frozen
-        anyResult = false
-        trip?.freeze = [:]
-        trip?.freezeCode = nil
+        draft = DTCScan(at: Date(), demo: false)
       }
-      if !diagnostics.isEmpty && Date() >= nextDiagnostic && !queue.confirmingStop {
-        let r = diagnostics.removeFirst()
-        let raw = try await channel.send(r)
+      if var scan = draft, let request = scan.next,
+        Date() >= nextDiagnostic && !queue.confirmingStop
+      {
+        let raw = try await channel.send(request)
         try Task.checkCancellation()
-        if r == Request.frozen.first && raw == "NO DATA" { diagnostics.removeAll() }
-        if raw == "NO DATA" {
-          if Request.faults.contains(r) { scanResult = "partial" }
-        } else {
-          do {
-            let data = try OBD.payload(raw, for: r)
-            if Request.faults.contains(r) {
-              for code in try OBD.codes(data) { fault(code, r.text) }
-              anyResult = true
-            } else if r == Request.frozen.first {
-              trip?.freezeCode = try OBD.codes(data, freeze: true).first
-              if trip?.freezeCode == nil { diagnostics.removeAll() }
-            } else if trip?.freezeCode != nil,
-              let id = Int(r.text.dropFirst(2).prefix(2), radix: 16)
-            {
-              let fields = try OBD.decode(id, data).0
-              trip?.freeze.merge(fields) { _, new in new }
-            }
-          } catch {
-            scanResult = "partial"
-            if r == Request.frozen.first { diagnostics.removeAll() }
-          }
-        }
+        try scan.receive(raw, for: request, at: Date())
         nextDiagnostic = Date().addingTimeInterval(1)
-        if diagnostics.isEmpty {
-          lastScan = Date()
+        if scan.next == nil {
+          draft = nil
           nextScan = Date().addingTimeInterval(180)
-          if scanResult != "partial" { scanResult = anyResult ? "read" : "unavailable" }
-          save()
+        } else {
+          draft = scan
         }
+        keep(scan)
         continue
       }
       guard let id = queue.pop(now: Date(), periods: p.periods) else {

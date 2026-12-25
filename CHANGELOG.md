@@ -1,5 +1,12 @@
 # Zmiany
 
+## 1.3 (4)
+
+- Historia i wyszukiwanie skanów DTC, porównanie dwóch odczytów według kategorii oraz eksport pojedynczego skanu do JSON.
+- Osobne wyniki dla 03, 07, 0A oraz Freeze Frame. Odróżnienie błędnej odpowiedzi, braku danych, przerwanego skanu i poprawnego wyniku z zerową liczbą kodów.
+- Zachowanie wcześniejszych ramek w okresie retencji. Zapis postępu skanu nie opóźnia kolejnej próbki jazdy.
+- Cztery odczyty demo, testy zgodności zapytań i czasu przechowywania. Bez nowych komend OBD.
+
 ## 1.2 (3)
 
 - Szczegóły cyklu DPF z wykresem, szczytem różnicy ciśnień i zapisem typów zgłoszonych podczas regeneracji.

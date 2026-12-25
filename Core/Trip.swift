@@ -40,6 +40,7 @@ struct Trip: Codable, Identifiable {
   var burns = [Burn]()
   private var lastInactive: Date?
   var faults = [Fault]()
+  var scans: [DTCScan]?
   var freeze = Values(), freezeCode: String?
   var vehicleReport: VehicleReport?
   var gaps = 0
