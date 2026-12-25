@@ -211,7 +211,7 @@
 "checkLimitNote" = "Sprawdź wynik przy każdym polu. Brak standardowego odczytu nie potwierdza usterki filtra.";
 "checkSamples" = "Odczyty z testu";
 "checkShare" = "Udostępnij wynik testu JSON";
-"checkPrivacy" = "Raport zawiera tryb, etap, wynik, liczbę zgłoszonych PID i dostępność pól. Pomija pomiary, daty, ramki i identyfikatory urządzeń.";
+"checkPrivacy" = "Raport zawiera tryb, etap, wynik, liczbę zgłoszonych PID i dostępność pól. Przy błędzie pokazuje też krok, znaną usługę GATT i polecenie, jeśli są dostępne. Pomija pomiary, daty, ramki i identyfikatory urządzeń.";
 "chooseBLE" = "Wybierz adapter BLE w Ustawieniach.";
 "invalidProfile" = "Sprawdź profil GATT adaptera w Ustawieniach.";
 "invalidAddress" = "W Ustawieniach wpisz prywatny adres IPv4 adaptera, np. 192.168.0.10.";
@@ -223,7 +223,7 @@
 "checkMissingRPM" = "Sterownik nie zgłosił obsługi obrotów silnika (01 0C).";
 "checkELMError" = "Adapter nie potwierdził konfiguracji ELM327.";
 "checkLost" = "Nie udało się nawiązać lub utrzymać połączenia.";
-"checkBLEHelp" = "Sprawdź zasilanie i profil BLE. Zamknij inne aplikacje korzystające z adaptera.";
+"checkBLEHelp" = "Zamknij inne aplikacje OBD. Sprawdź zasilanie adaptera i uprawnienia Bluetooth. W Ustawieniach wybierz automatyczny profil GATT i ponownie wyszukaj swój adapter.";
 "checkWiFiHelp" = "Sprawdź połączenie z siecią Wi-Fi adaptera, dostęp do sieci lokalnej, adres i port.";
 "checkAdapterHelp" = "Sprawdź zgodność adaptera z ELM327, CAN 11/500 i filtrem odpowiedzi 7E8.";
 "checkVehicleHelp" = "Sprawdź zasilanie sterownika i zgodność auta z CAN 11/500. Przy nieprawidłowych odpowiedziach przerwij próbę i sprawdź adapter na stanowisku.";
@@ -310,3 +310,17 @@
 "notificationTestBody" = "Powiadomienie testowe aplikacji Volvo Monitor.";
 "notificationAccepted" = "iOS przyjął zgłoszenie testowe.";
 "notificationError" = "Nie udało się wykonać tej czynności. Sprawdź ustawienia powiadomień iOS.";
+
+"autoGATT" = "Automatycznie";
+"autoGATTNote" = "Automatyczny wybór sprawdza usługi FFF0, FFE0 i Nordic UART tylko na wybranym urządzeniu. Zamknij inne aplikacje korzystające z adaptera.";
+"bleLookup" = "Wyszukiwanie wybranego adaptera BLE";
+"bleConnecting" = "Łączenie z adapterem BLE";
+"bleServices" = "Wykrywanie usług BLE";
+"bleChannels" = "Sprawdzanie kanałów BLE";
+"bleSubscribe" = "Włączanie odbioru danych BLE";
+"bleReady" = "Łącze BLE gotowe";
+"adapterWrite" = "Wysyłanie do adaptera";
+"adapterReply" = "Odpowiedź na zapytanie";
+"adapterBusy" = "Adapter nie jest gotowy do wysłania zapytania.";
+"previousAttempt" = "Ostatnia nieudana próba";
+"lastRequest" = "Polecenie";

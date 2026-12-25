@@ -190,9 +190,11 @@ struct SettingsView: View {
     }
     if let message = vm.discoveryMessage { Text(vm.l(message)).font(.footnote) }
     if vm.p.mode == .ble {
-      Picker("GATT", selection: $vm.p.profile) {
+      Picker("GATT", selection: $vm.p.gattSelection) {
+        Text(vm.l("autoGATT")).tag(-1)
         ForEach(GATT.profiles.indices, id: \.self) { i in Text(GATT.profiles[i].service).tag(i) }
       }
+      Text(vm.l("autoGATTNote")).font(.footnote).foregroundStyle(.secondary)
       Text(vm.p.name.isEmpty ? vm.l("select") : vm.p.name)
       ForEach(Array(vm.devices.keys), id: \.self) { id in
         Button((vm.devices[id] ?? "") + " · " + id.uuidString.suffix(6)) {

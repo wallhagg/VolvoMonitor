@@ -70,6 +70,16 @@ struct Preferences: Codable {
   var bluetooth: UUID?
   var name = ""
   var profile = 0
+  // The old default FFF0 is checked first. Keep explicit non-default selections.
+  private var automaticGATT: Bool?
+  var usesAutomaticGATT: Bool { automaticGATT ?? (profile == 0) }
+  var gattSelection: Int {
+    get { usesAutomaticGATT ? -1 : profile }
+    set {
+      automaticGATT = newValue == -1
+      profile = newValue == -1 ? 0 : newValue
+    }
+  }
   var live = true
   func alarm(_ metric: Metric, _ value: Double?) -> Bool {
     guard let value, value.isFinite, let limit = threshold(metric) else { return false }

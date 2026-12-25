@@ -6,7 +6,7 @@ import Network
   @Published var p: Preferences {
     didSet {
       UserDefaults.standard.set(try? JSONEncoder().encode(p), forKey: "settings")
-      if oldValue.mode != p.mode || oldValue.profile != p.profile
+      if oldValue.mode != p.mode || oldValue.gattSelection != p.gattSelection
         || oldValue.bluetooth != p.bluetooth
         || oldValue.host != p.host || oldValue.port != p.port
       {
@@ -46,6 +46,8 @@ import Network
     didSet { if endpoint != oldValue { clearCheck() } }
   }
   @Published private(set) var check: ConnectionCheck?
+  @Published private(set) var lastLinkFailure: ConnectionCheck?
+  @Published private(set) var activeService: String?
   @Published private(set) var discovering = false
   @Published private(set) var discoveryMessage: String?
   private var checkTask: Task<Void, Never>?
@@ -134,6 +136,7 @@ import Network
     let settings = p
     let address = endpoint
     checkToken = token
+    lastLinkFailure = nil
     check = ConnectionCheck(mode: settings.mode)
     checkTask = Task {
       guard checkToken == token, !Task.isCancelled else { return }
@@ -161,7 +164,7 @@ import Network
         }
         if checkToken == token { check = result }
       } catch {
-        if checkToken == token { check?.fail(error) }
+        if checkToken == token { check?.fail(error, link: checkLink?.detail) }
       }
     }
   }
@@ -195,6 +198,7 @@ import Network
   func clearCheck() {
     cancelCheck()
     check = nil
+    lastLinkFailure = nil
   }
   func discover() {
     guard !running, !testing, !demo else { return }
@@ -284,6 +288,7 @@ import Network
     }
     trip = nil
     connected = false
+    activeService = nil
     lastInput = nil
     resumeAfterGap = false
     lastFlag = nil
@@ -364,6 +369,7 @@ import Network
     checkGap()
     let now = Date()
     lastInput = now
+    if lastLinkFailure != nil { lastLinkFailure = nil }
     connected = true
     last = now
     state = "connected"
@@ -457,6 +463,11 @@ import Network
     while generation == token {
       let transport = Transport()
       link = transport
+      transport.onOpening = { [weak self] detail in
+        guard let self, self.generation == token else { return }
+        self.state = detail.labelKey
+        if detail.step == .bleReady { self.activeService = detail.service }
+      }
       state = "connecting"
       do {
         try await transport.open(p, endpoint: endpoint)
@@ -466,6 +477,9 @@ import Network
       } catch {
         transport.close()
         guard generation == token else { return }
+        var failure = ConnectionCheck(mode: p.mode)
+        failure.fail(error, link: transport.detail)
+        lastLinkFailure = failure
         if connected { delay = 2 }
         if lastInput != nil { gap() }
         finish()
@@ -491,9 +505,10 @@ import Network
     }
   }
   private func poll(_ channel: Channel) async throws {
-    let supported = try await channel.initialize()
+    let supported = try await channel.initialize { self.state = "checkMap" }
     try Task.checkCancellation()
     reported = supported
+    state = "checkRPM"
     var queue = try PollQueue(supported: supported)
     var nextScan = Date.distantFuture
     var nextDiagnostic = Date.distantPast

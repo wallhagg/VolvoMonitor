@@ -52,12 +52,15 @@ struct ConnectionCheck: Encodable {
   private(set) var stage: Stage = .checkLink
   private(set) var result: Result?
   private(set) var reason: String?
+  private(set) var link: LinkDetail?
   private(set) var supportedCount: Int?
   private(set) var outcomes: [String: VehicleReport.Outcome] = [:]
   private(set) var values = Values()
   private(set) var regenerating: Bool?
   // Export only capability information. No identifiers, readings, payloads or timestamps.
-  enum CodingKeys: String, CodingKey { case mode, stage, result, reason, supportedCount, outcomes }
+  enum CodingKeys: String, CodingKey {
+    case mode, stage, result, reason, supportedCount, outcomes, link
+  }
   init(mode: Mode) { self.mode = mode }
 
   func export() throws -> Data {
@@ -66,18 +69,31 @@ struct ConnectionCheck: Encodable {
     return try encoder.encode(self)
   }
 
-  mutating func fail(_ error: Error) {
+  var hint: String {
+    if link?.step == .adapterWrite && mode == .ble { return "checkBLEHelp" }
+    if let command = link?.command, !command.hasPrefix("AT") { return "checkVehicleHelp" }
+    switch stage {
+    case .checkLink: return mode == .ble ? "checkBLEHelp" : "checkWiFiHelp"
+    case .checkELM: return "checkAdapterHelp"
+    default: return "checkVehicleHelp"
+    }
+  }
+
+  mutating func fail(_ error: Error, link detail: LinkDetail? = nil) {
     guard result == nil else { return }
     if error is CancellationError {
       result = .checkCancelled
       return
     }
     result = .checkFailed
+    link = detail
+    if stage == .checkLink, let detail { stage = detail.stage }
     switch error as? LinkError {
     case .bluetoothOff: reason = "bluetoothOff"
     case .bluetoothDenied: reason = "bluetoothDenied"
     case .bleUnavailable: reason = "bleUnavailable"
     case .profileMismatch: reason = "invalidProfile"
+    case .busy: reason = "adapterBusy"
     case .timeout: reason = "checkTimeout"
     case .unsupported: reason = "noDataPID"
     case .malformed: reason = "invalidPID"

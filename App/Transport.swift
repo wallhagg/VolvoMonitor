@@ -2,16 +2,6 @@ import CoreBluetooth
 import Foundation
 import Network
 
-struct GATT {
-  let service, tx, rx: String
-  static let profiles = [
-    GATT(service: "FFF0", tx: "FFF2", rx: "FFF1"),
-    GATT(service: "FFE0", tx: "FFE1", rx: "FFE1"),
-    GATT(
-      service: "6E400001-B5A3-F393-E0A9-E50E24DCCA9E", tx: "6E400002-B5A3-F393-E0A9-E50E24DCCA9E",
-      rx: "6E400003-B5A3-F393-E0A9-E50E24DCCA9E"),
-  ]
-}
 @MainActor
 final class Transport: NSObject, Adapter, @preconcurrency CBCentralManagerDelegate,
   @preconcurrency CBPeripheralDelegate
@@ -30,10 +20,17 @@ final class Transport: NSObject, Adapter, @preconcurrency CBCentralManagerDelega
     onDiscoveryFailure?(issue)
   }
   private var target: UUID?
-  private var profile = GATT.profiles[0]
-  private var prompt = Prompt()
-  private var waiting = false
-  private var response: String?
+  private var candidates = [GATT]()
+  private var probing: CBService?
+  private var input: CBCharacteristic?
+  private var stream = AdapterStream()
+  private var lastStartupData = ContinuousClock.now
+  private(set) var detail = LinkDetail()
+  var onOpening: ((LinkDetail) -> Void)?
+  private func phase(_ step: LinkDetail.Step) {
+    detail.step = step
+    onOpening?(detail)
+  }
   var onDevice: ((UUID, String) -> Void)?
   var onService: (([NWEndpoint]) -> Void)?
   private var browser: NWBrowser?
@@ -62,8 +59,9 @@ final class Transport: NSObject, Adapter, @preconcurrency CBCentralManagerDelega
       guard let id = p.bluetooth, GATT.profiles.indices.contains(p.profile) else {
         throw LinkError.incompatible
       }
-      profile = GATT.profiles[p.profile]
+      candidates = GATT.candidates(p)
       target = id
+      phase(.bleLookup)
       beginBLE()
     } else {
       let address: NWEndpoint
@@ -98,16 +96,24 @@ final class Transport: NSObject, Adapter, @preconcurrency CBCentralManagerDelega
       conn.start(queue: .main)
     }
     try await until(12) { self.ready }
+    if p.mode == .ble {
+      // Allow the subscription to settle before sending the first command.
+      try await until(2) { ContinuousClock.now >= self.lastStartupData + .milliseconds(300) }
+    }
   }
   private func beginBLE() {
     guard !failed, central.state == .poweredOn, let target, radio == nil else { return }
     if let saved = central.retrievePeripherals(withIdentifiers: [target]).first {
       pair(saved)
     } else {
-      central.scanForPeripherals(withServices: [CBUUID(string: profile.service)])
+      // Many adapters omit their serial service in advertisements. Only the
+      // identifier chosen by the user may reach pair(_:).
+      central.scanForPeripherals(withServices: nil)
     }
   }
   private func pair(_ device: CBPeripheral) {
+    guard !failed, radio == nil, device.identifier == target else { return }
+    phase(.bleConnecting)
     central.stopScan()
     radio = device
     device.delegate = self
@@ -132,73 +138,109 @@ final class Transport: NSObject, Adapter, @preconcurrency CBCentralManagerDelega
   ) {
     guard !failed else { return }
     if scanning {
-      onDevice?(device.identifier, device.name ?? device.identifier.uuidString)
+      if (advertisementData[CBAdvertisementDataIsConnectable] as? NSNumber)?.boolValue == false {
+        return
+      }
+      let name = advertisementData[CBAdvertisementDataLocalNameKey] as? String
+      onDevice?(device.identifier, name ?? device.name ?? device.identifier.uuidString)
     } else if device.identifier == target && radio == nil {
       pair(device)
     }
   }
   func centralManager(_ central: CBCentralManager, didConnect device: CBPeripheral) {
     guard !failed, device === radio else { return }
-    device.discoverServices([CBUUID(string: profile.service)])
+    phase(.bleServices)
+    device.discoverServices(candidates.map { CBUUID(string: $0.service) })
   }
   func centralManager(
     _ central: CBCentralManager, didFailToConnect device: CBPeripheral, error: Error?
-  ) { failed = true }
+  ) { if device === radio { fail(.lost) } }
   func centralManager(
     _ central: CBCentralManager, didDisconnectPeripheral device: CBPeripheral, error: Error?
-  ) { failed = true }
+  ) { if device === radio { fail(.lost) } }
   func peripheral(_ device: CBPeripheral, didDiscoverServices error: Error?) {
     guard !failed, device === radio else { return }
-    guard error == nil,
-      let s = device.services?.first(where: { $0.uuid == CBUUID(string: profile.service) })
-    else {
-      fail(.profileMismatch)
+    guard error == nil else {
+      fail(.lost)
       return
     }
-    device.discoverCharacteristics(nil, for: s)
+    tryNextService(device)
+  }
+  private func tryNextService(_ device: CBPeripheral) {
+    probing = nil
+    while !candidates.isEmpty {
+      let profile = candidates.removeFirst()
+      let matches = device.services?.filter { $0.uuid == CBUUID(string: profile.service) } ?? []
+      guard matches.count == 1, let service = matches.first else { continue }
+      probing = service
+      detail.service = profile.service
+      phase(.bleChannels)
+      device.discoverCharacteristics(nil, for: service)
+      return
+    }
+    fail(.profileMismatch)
   }
   func peripheral(
     _ device: CBPeripheral, didDiscoverCharacteristicsFor service: CBService, error: Error?
   ) {
-    guard !failed, device === radio else { return }
-    guard error == nil,
-      let tx = service.characteristics?.first(where: { $0.uuid == CBUUID(string: profile.tx) }),
-      !tx.properties.intersection([.write, .writeWithoutResponse]).isEmpty,
-      let rx = service.characteristics?.first(where: { $0.uuid == CBUUID(string: profile.rx) }),
-      !rx.properties.intersection([.notify, .indicate]).isEmpty
-    else {
-      fail(.profileMismatch)
+    guard !failed, device === radio, service === probing, output == nil else { return }
+    guard error == nil else {
+      fail(.lost)
       return
     }
-    output = tx
+    let characteristics = service.characteristics ?? []
+    let attributes = characteristics.map { c in
+      GATT.Attribute(
+        uuid: c.uuid.uuidString,
+        writable: !c.properties.intersection([.write, .writeWithoutResponse]).isEmpty,
+        notifiable: !c.properties.intersection([.notify, .indicate]).isEmpty)
+    }
+    guard let profile = GATT.profiles.first(where: { $0.service == service.uuid.uuidString }),
+      let channels = profile.channels(in: attributes)
+    else {
+      tryNextService(device)
+      return
+    }
+    output = characteristics[channels.write]
+    let rx = characteristics[channels.notify]
+    input = rx
+    phase(.bleSubscribe)
     device.setNotifyValue(true, for: rx)
   }
   func peripheral(
     _ device: CBPeripheral, didUpdateNotificationStateFor characteristic: CBCharacteristic,
     error: Error?
   ) {
-    guard !failed, device === radio, characteristic.uuid == CBUUID(string: profile.rx) else {
+    guard !failed, device === radio, characteristic === input else {
       return
     }
     ready = error == nil && characteristic.isNotifying
-    if !ready { fail(.profileMismatch) }
+    if !ready {
+      fail(.profileMismatch)
+      return
+    }
+    lastStartupData = .now
+    phase(.bleReady)
   }
   func peripheral(
     _ device: CBPeripheral, didUpdateValueFor characteristic: CBCharacteristic, error: Error?
   ) {
-    guard !failed, device === radio else { return }
-    guard error == nil, characteristic.uuid == CBUUID(string: profile.rx),
-      let bytes = characteristic.value
-    else {
-      failed = true
+    guard !failed, device === radio, characteristic === input else { return }
+    guard error == nil, let bytes = characteristic.value else {
+      fail(.lost)
       return
     }
+    if detail.command == nil { lastStartupData = .now }
     feed(bytes)
   }
   func peripheral(
     _ device: CBPeripheral, didWriteValueFor characteristic: CBCharacteristic, error: Error?
   ) {
-    if error != nil { failed = true }
+    guard !failed, device === radio, characteristic === output else { return }
+    if error != nil {
+      detail.step = .adapterWrite
+      fail(.lost)
+    }
   }
   private func listen() {
     socket?.receive(minimumIncompleteLength: 1, maximumLength: 4096) {
@@ -211,11 +253,7 @@ final class Transport: NSObject, Adapter, @preconcurrency CBCentralManagerDelega
     }
   }
   private func feed(_ data: Data) {
-    guard waiting, response == nil else {
-      failed = true
-      return
-    }
-    do { response = try prompt.receive(data) } catch { fail(.malformed) }
+    do { try stream.feed(data, ble: target != nil) } catch { fail(.malformed) }
   }
   private func until(_ seconds: Int, _ complete: () -> Bool) async throws {
     let end = ContinuousClock.now + .seconds(seconds)
@@ -228,14 +266,14 @@ final class Transport: NSObject, Adapter, @preconcurrency CBCentralManagerDelega
     }
   }
   func exchange(_ transmission: Transmission) async throws -> String {
-    guard ready, !failed, !waiting else { throw LinkError.lost }
+    guard !failed else { throw failure }
+    guard ready, !stream.waiting else { throw LinkError.lost }
     try Task.checkCancellation()
     let bytes = transmission.bytes
-    prompt = Prompt()
-    waiting = true
-    response = nil
-    defer { waiting = false }
+    detail.sending(transmission)
+    defer { stream.finish() }
     if let socket {
+      try stream.begin()
       socket.send(
         content: bytes,
         completion: .contentProcessed { [weak self] error in
@@ -244,17 +282,25 @@ final class Transport: NSObject, Adapter, @preconcurrency CBCentralManagerDelega
     } else if let output, let radio, radio.state == .connected {
       let type: CBCharacteristicWriteType =
         output.properties.contains(.write) ? .withResponse : .withoutResponse
-      guard type == .withResponse || radio.canSendWriteWithoutResponse else { throw LinkError.busy }
+      if type == .withoutResponse {
+        try await until(2) { radio.canSendWriteWithoutResponse }
+      }
+      try stream.begin()
       radio.writeValue(bytes, for: output, type: type)
     } else {
       throw LinkError.lost
     }
-    try await until(5) { self.response != nil }
-    guard let response else { throw LinkError.lost }
+    detail.step = .adapterReply
+    if detail.command?.hasPrefix("AT") == true || detail.command == "0100" { onOpening?(detail) }
+    try await until(detail.command == "ATZ" || detail.command == "0100" ? 10 : 5) {
+      self.stream.response != nil
+    }
+    guard let response = stream.response else { throw LinkError.lost }
     return response
   }
   func close() {
     failed = true
+    onOpening = nil
     onDiscoveryFailure = nil
     onDevice = nil
     onService = nil

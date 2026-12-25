@@ -18,6 +18,12 @@ Request ma prywatny konstruktor i zamknięte listy. Zapis do CBPeripheral lub NW
 
 ATZ wymaga identyfikacji ELM327, reszta konfiguracji odpowiedzi OK. Sterownik silnika odpowiada na 7E8. Używany jest domyślny funkcjonalny nagłówek OBD adaptera w protokole 6 (typowo 7DF). Nie wysyłamy własnych ramek surowych. Przepływem ISO-TP steruje adapter. Oczekiwany format to nagłówek, PCI i bajty bez oddzielnego pola DLC. Przykład `7E8 04 41 0C 1A F8` daje 1726 rpm. Wiele ramek wymaga zgodności długości oraz sekwencji od 21 z zawijaniem. Niekompletne ramki, mieszane ECU, obce PID, negatywne odpowiedzi lub wiele promptów są odrzucane. DTC na CAN wymagają licznika kodów. Odczyt błędów dotyczy ECU silnika, nie wszystkich modułów Volvo.
 
+## BLE w wersji 1.7.1
+
+Przy braku zapisanego urządzenia w pamięci CoreBluetooth skan szuka wyłącznie wybranego identyfikatora, bez wymogu reklamowania usługi. Automatyczny wybór sprawdza po kolei obecne usługi FFF0, FFE0 i Nordic UART. Wymaga jednoznacznego dopasowania obu charakterystyk do profilu oraz odpowiednich właściwości zapisu i powiadomień. Do żadnego innego kanału nie wysyła danych. Dla wcześniejszych ustawień z domyślną wartością 0 pierwszeństwo ma FFF0 w trybie automatycznym. Pozostałe dotychczasowe wybory pozostają ręczne.
+
+Dane BLE sprzed pierwszego zapisu są odrzucane, z limitem 4096 bajtów. Właściwa inicjalizacja nadal wymaga pełnej odpowiedzi na ATZ. Po znaku gotowości można odebrać spóźnione białe znaki ASCII. Dodatkowy znak gotowości lub treść poza odpowiedzią kończą komunikację. Przed parsowaniem 0100 aplikacja usuwa najwyżej jeden początkowy komunikat SEARCHING... i sprawdza dotychczasowe warunki dla wszystkich ramek.
+
 ## Test jednorazowy
 
 Test używa takiej samej konfiguracji, kolejnych map dostępności, filtra odpowiedzi i czasów jak kanał monitorowania. Wysyła 010C raz. Tylko przy dodatnich obrotach odpytuje jednokrotnie dostępne 018B, 017A oraz 017C w tej kolejności. Rozróżnia brak PID w mapie, brak pola w odpowiedzi, NO DATA i błąd formatu. Nieprawidłowa ramka kończy próbę. Przy rezygnacji użytkownika, opuszczeniu widoku lub przejściu aplikacji do tła połączenie testowe jest zamykane.
@@ -26,4 +32,4 @@ Test używa takiej samej konfiguracji, kolejnych map dostępności, filtra odpow
 
 Jedno oczekujące zapytanie, odstęp co najmniej 250 ms, priorytet RPM około 2 s. Pozostałe wartości mają preferowane minima od 1 do 10 s. Wszystkie pola jednego PID są wspólne. Diagnostyka po rozpoczęciu sesji, potem co około 180 s lub na żądanie, po jednym odczycie na sekundę. Brak zadanego tempa gwarantowanego. PID bez danych jest pomijany do ponownego połączenia. Brak RPM uniemożliwia bezpieczne monitorowanie.
 
-Po 12 s oczekiwania na łącze lub 5 s na odpowiedź następuje zamknięcie. Ponawianie z opóźnieniem 2–60 s trwa do zatrzymania. Po utracie łącza odczyty znikają. Próbki starsze niż 15 s wygasają. Przerwa procesu jest oznaczana po wznowieniu. Używane jest wyłącznie bluetooth-central, iOS może wstrzymać kod i TCP. Aplikacja nie przywraca automatycznie połączenia po wymuszonym zamknięciu.
+Limit otwarcia łącza wynosi 12 s. Po subskrypcji BLE aplikacja czeka na 300 ms ciszy, maksymalnie 2 s. Przy zapisie bez potwierdzenia czeka do 2 s na gotowość kanału. Limit odpowiedzi wynosi 10 s dla ATZ i 0100 oraz 5 s dla pozostałych poleceń. Po przekroczeniu limitu połączenie zostaje zamknięte. Ponawianie z opóźnieniem 2–60 s trwa do zatrzymania. Po utracie łącza odczyty znikają. Próbki starsze niż 15 s wygasają. Przerwa procesu jest oznaczana po wznowieniu. Używane jest wyłącznie bluetooth-central, iOS może wstrzymać kod i TCP. Aplikacja nie przywraca automatycznie połączenia po wymuszonym zamknięciu.

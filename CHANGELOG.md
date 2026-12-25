@@ -1,5 +1,11 @@
 # Zmiany
 
+## 1.7.1 (9)
+
+- Ponowne wyszukiwanie wybranego urządzenia BLE również bez usługi w ogłoszeniu. Automatyczny lub ręczny dobór znanego profilu GATT na podstawie usług i właściwości kanałów.
+- Krótka stabilizacja po subskrypcji BLE, oczekiwanie na dostępność zapisu bez potwierdzenia, obsługa oddzielnych zakończeń linii po znaku gotowości i dłuższe oczekiwanie na ATZ oraz 0100.
+- Informacja o etapie ostatniej nieudanej próby, usłudze i poleceniu w monitorowaniu oraz w teście. Obsługa pojedynczego prefiksu SEARCHING... przy pierwszej mapie ECU.
+
 ## 1.7 (8)
 
 - Dziennik zdarzeń dla całej historii i pojedynczej sesji z filtrem okresu i rodzaju zdarzenia. Przekroczenia ustawionych progów, regeneracje DPF, kody DTC i przerwy w danych.

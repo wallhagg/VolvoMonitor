@@ -23,6 +23,8 @@ Przegląd kodu aplikacji, testy symulowanego adaptera i kontrola formatu odpowie
 
 12. Dziennik 1.7 korzysta z odebranych wartości, dotychczasowych cykli DPF i kodów DTC. Widok dziennika i test powiadomień nie wysyłają poleceń do auta. Przekroczenie dotyczy progu użytkownika. Sam brak dalszych pomiarów nie potwierdza ustąpienia przekroczenia. Pełny JSON zawiera czasy zdarzeń i wartości progów. Dane symulowane są oddzielone od danych pojazdu.
 
+13. Poprawka 1.7.1 nie rozszerza listy poleceń, dozwolonych usług GATT ani adresów ECU. Wybór urządzenia wymaga działania użytkownika. Po połączeniu automatyczny dobór kanałów ogranicza się do trzech dotychczasowych profili. Nie wykonuje prób zapisu na nieznanych charakterystykach. Raport nieudanej próby obejmuje nazwę kroku, stały identyfikator znanej usługi i polecenie z listy aplikacji. Nie zapisuje nazwy urządzenia ani surowej odpowiedzi.
+
 ## Znalezione ryzyka i zmiany
 
 - Wcześniej wyłącznie kolejka uwzględniała bitmapy. Dodatkową blokadę wprowadzono w samym kanale. Transport przyjmuje wyłącznie pakiet utworzony przez kanał.

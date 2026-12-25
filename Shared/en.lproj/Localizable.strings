@@ -211,7 +211,7 @@
 "checkLimitNote" = "Review the result for each field. An unavailable standard reading does not establish a filter fault.";
 "checkSamples" = "Test readings";
 "checkShare" = "Share test results as JSON";
-"checkPrivacy" = "The report includes mode, stage, outcome, supported PID count and field availability. It omits measurements, dates, payloads and device identifiers.";
+"checkPrivacy" = "The report includes mode, stage, outcome, supported PID count and field availability. On failure it can also include the step, known GATT service and command. It omits measurements, dates, payloads and device identifiers.";
 "chooseBLE" = "Select a BLE adapter in Settings.";
 "invalidProfile" = "Check your adapter’s GATT profile in Settings.";
 "invalidAddress" = "In Settings enter your adapter’s private IPv4 address, e.g. 192.168.0.10.";
@@ -223,7 +223,7 @@
 "checkMissingRPM" = "The ECU did not advertise engine speed (01 0C).";
 "checkELMError" = "The adapter did not confirm ELM327 configuration.";
 "checkLost" = "Could not establish or maintain the connection.";
-"checkBLEHelp" = "Check adapter power and BLE profile. Close other apps using the adapter.";
+"checkBLEHelp" = "Close other OBD apps. Check adapter power and Bluetooth permissions. Select automatic GATT in Settings and find your adapter again.";
 "checkWiFiHelp" = "Check the adapter Wi-Fi connection, local network access, address and port.";
 "checkAdapterHelp" = "Check adapter support for ELM327, CAN 11/500 and the 7E8 response filter.";
 "checkVehicleHelp" = "Check ECU power and vehicle compatibility with CAN 11/500. If responses are malformed, stop and bench-test the adapter.";
@@ -310,3 +310,17 @@
 "notificationTestBody" = "Volvo Monitor test notification.";
 "notificationAccepted" = "iOS accepted the test request.";
 "notificationError" = "The request failed. Check your iOS notification settings.";
+
+"autoGATT" = "Automatic";
+"autoGATTNote" = "Automatic selection checks FFF0, FFE0 and Nordic UART only on the selected device. Close other apps using the adapter.";
+"bleLookup" = "Finding the selected BLE adapter";
+"bleConnecting" = "Connecting to the BLE adapter";
+"bleServices" = "Discovering BLE services";
+"bleChannels" = "Checking BLE characteristics";
+"bleSubscribe" = "Enabling BLE notifications";
+"bleReady" = "BLE link ready";
+"adapterWrite" = "Sending to the adapter";
+"adapterReply" = "Request response";
+"adapterBusy" = "The adapter is not ready to send the request.";
+"previousAttempt" = "Last failed attempt";
+"lastRequest" = "Command";

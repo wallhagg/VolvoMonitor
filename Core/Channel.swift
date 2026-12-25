@@ -127,7 +127,13 @@ struct Transmission {
     for base in Request.pages {
       if base != 0 && !supported.contains(base) { break }
       let request = try Request.pid(base)
-      let raw = try await transfer(request)
+      var raw = try await transfer(request)
+      // Some ELM versions prepend a search status on the first OBD query.
+      // Only remove this exact prefix once. Validate every CAN frame as usual.
+      if base == 0, raw.hasPrefix("SEARCHING...") {
+        raw = String(raw.dropFirst("SEARCHING...".count)).trimmingCharacters(
+          in: .whitespacesAndNewlines)
+      }
       supported.formUnion(try OBD.supported(OBD.payload(raw, for: request), base: base))
       if base == 0 && !supported.contains(12) { throw LinkError.incompatible }
     }

@@ -53,9 +53,8 @@ struct ConnectionCheckView: View {
         if let result = check.result {
           Section {
             Text(vm.l(result.rawValue)).font(.headline)
-            if let reason = check.reason { Text(vm.l(reason)) }
             if result == .checkFailed {
-              Text(vm.l(hint(check))).font(.footnote)
+              LinkFailureView(vm: vm, failure: check)
             } else if result == .checkLimited {
               Text(vm.l("checkLimitNote")).font(.footnote)
             }
@@ -91,14 +90,6 @@ struct ConnectionCheckView: View {
       .onChange(of: phase) { if phase == .background { vm.cancelCheck() } }
   }
 
-  private func hint(_ check: ConnectionCheck) -> String {
-    switch check.stage {
-    case .checkLink: return check.mode == .ble ? "checkBLEHelp" : "checkWiFiHelp"
-    case .checkELM: return "checkAdapterHelp"
-    case .checkMap, .checkRPM, .checkDPF: return "checkVehicleHelp"
-    }
-  }
-
   @ViewBuilder private func stageRow(_ stage: ConnectionCheck.Stage, _ check: ConnectionCheck)
     -> some View
   {
@@ -131,5 +122,28 @@ struct ConnectionCheckView: View {
     }
     guard let metric = Metric(rawValue: field.rawValue) else { return "—" }
     return vm.format(metric, check.values[metric])
+  }
+}
+
+struct LinkFailureView: View {
+  let vm: Monitor
+  let failure: ConnectionCheck
+
+  var body: some View {
+    VStack(alignment: .leading, spacing: 6) {
+      Label(vm.l("previousAttempt"), systemImage: "exclamationmark.triangle")
+        .font(.subheadline.bold()).foregroundStyle(.orange)
+      if let detail = failure.link {
+        Text(vm.l(detail.labelKey)).bold()
+        if let service = detail.service {
+          Text("GATT · " + service).font(.caption.monospaced())
+        }
+        if let command = detail.command {
+          Text(vm.l("lastRequest") + " · " + command).font(.subheadline.monospaced())
+        }
+      }
+      if let reason = failure.reason { Text(vm.l(reason)) }
+      Text(vm.l(failure.hint)).foregroundStyle(.secondary)
+    }.font(.footnote)
   }
 }

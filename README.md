@@ -1,8 +1,17 @@
-# Volvo Monitor 1.7
+# Volvo Monitor 1.7.1
 
 Natywny projekt SwiftUI dla iPhone’a z iOS 26. Profil docelowy to Volvo V40 II, 2012, 2.0 D4 177 KM, pięć cylindrów. Języki polski i angielski. Brak konta, serwera, reklam i zewnętrznych bibliotek. Aplikacja niezależna od producenta samochodu.
 
 **Status projektu** — kod aplikacji, widżetów i testów jest dostępny. Kompilację aplikacji i widżetów sprawdzono w Xcode na macOS, logikę także na Linuksie. Działanie na drodze, zgodność ECU, BLE, Wi-Fi i CarPlay wymagają prób na sprzęcie. Nie używaj jako jedynego przyrządu diagnostycznego.
+
+## Adapter BLE jest widoczny, ale nie ma pomiarów
+
+Na postoju zamknij inne aplikacje łączące się z adapterem. Wybierz **Ustawienia → BLE → GATT → Automatycznie**, następnie **Szukaj** i swój adapter. Nazwa na liście pochodzi z ogłoszenia lub pamięci iOS. Zgodność potwierdza dopiero sprawdzenie usług i odpowiedzi. Przy pracującym silniku na zewnątrz i zabezpieczonym aucie wybierz **Pulpit → Test połączenia OBD**. Zatrzymaj wcześniej monitorowanie.
+
+- Jeśli próba zatrzyma się przed konfiguracją ELM327, sprawdź zasilanie adaptera, dostęp aplikacji do Bluetooth, wybór urządzenia i obsługę wymienionych profili.
+- Jeśli widzisz polecenie AT, aplikacja sprawdza sam adapter. Obowiązuje pełna lista wymaganych potwierdzeń z [opisu protokołu](OBD_PROTOCOL.md).
+- Przy 0100 aplikacja sprawdza obsługę odczytów ECU, a przy 010C obroty. Odczyt 0 rpm jest odrębnym wynikiem. Brak części pól DPF nie blokuje pozostałych pomiarów.
+- Po zakończeniu testu wróć na pulpit i wybierz **Uruchom**. Przy błędzie zachowaj zrzut sekcji **Ostatnia nieudana próba** lub JSON testu. Raport pomija nazwę i identyfikator adaptera, adres, pomiary i odpowiedzi.
 
 ## Dziennik zdarzeń i powiadomienia w wersji 1.7
 
