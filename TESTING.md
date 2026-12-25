@@ -2,9 +2,15 @@
 
 ## Automatyczne
 
-W katalogu głównym uruchom `swift test`. Na Linuksie sprawdzono 19 metod XCTest w Swift 6.2. Testy obejmują niezależną listę dozwolonych poleceń, składanie promptu, ISO-TP, długości, odpowiedzi negatywne, przeliczenia, DTC, bitmapy i kolejkę, inicjalizację symulowanego ELM, limit tempa, odłączenie, świeżość, demo, DPF, przerwy, archiwum oraz stan widżetów i aktywności. Test archiwum sprawdza serializację. Dodatkowy test StoreTests na macOS używa SwiftData w pamięci, sprawdza retencję, odzyskiwanie i izolację magazynów. Test SwiftData przeszedł na macOS, na Linuksie jest wyłączony. Test stanu nie uruchamia WidgetKit. GitHub Actions wymaga wypchnięcia gałęzi i działającego runnera macos-26-intel. Sprawdź wynik kroku xcodebuild przed podpisywaniem.
+W katalogu głównym uruchom `swift test`. Na Linuksie sprawdzono 20 metod XCTest w Swift 6.2. Testy obejmują niezależną listę dozwolonych poleceń, składanie promptu, ISO-TP, długości, odpowiedzi negatywne, przeliczenia, DTC, bitmapy i kolejkę, inicjalizację symulowanego ELM, limit tempa, odłączenie, świeżość, demo, DPF, przerwy, archiwum oraz stan widżetów i aktywności. Test archiwum sprawdza serializację. Dwa dodatkowe testy StoreTests na macOS używają SwiftData w pamięci. Sprawdzają retencję, odzyskiwanie, izolację magazynów oraz eksport z osobnego kontekstu. Na Linuksie są wyłączone. Test stanu nie uruchamia WidgetKit. GitHub Actions wymaga wypchnięcia gałęzi i działającego runnera macos-26-intel. Sprawdź wynik kroku xcodebuild przed podpisywaniem.
 
-## Xcode i symulator — do wykonania
+## GitHub Actions
+
+W zadaniu iPhone · Release sprawdź komunikaty o ukończeniu kompilacji, platformie iOS, architekturze ARM64, sumie SHA-256 IPA i wyniku XCTest. Skrypt pakujący analizuje nagłówki Mach-O aplikacji i widżetu już wewnątrz IPA, poprawność ZIP, uprawnienia plików i identyfikatory pakietów. Plik wymaga podpisania.
+
+Drugie zadanie uruchamia aplikację na czystym symulatorze iPhone’a z iOS 26. Argument -MonitorDemoSmoke jest kompilowany wyłącznie w symulatorze i uruchamia standardowe demo, gdy historia jest pusta. Skrypt odczytuje bazę SwiftData w trybie tylko do odczytu. Wymaga dwóch zamkniętych sesji, cyklu zakończonego i przerwanego, kodu P0401, próbek oraz znacznika przerwy. W razie migracji schematu SwiftData zaktualizuj nazwy tabel i kolumn w skrypcie. Test nie symuluje pojazdu ani radia Bluetooth.
+
+## Xcode i symulator — testy ręczne
 
 - Uruchom demo w obu językach, ciemnym i jasnym wyglądzie oraz zwiększonym rozmiarze tekstu. Ukryj RPM, przestaw kafelki, zmień jednostki i uruchom ponownie. Zweryfikuj zachowanie wyborów.
 - Przed startem włącz próbne alerty. Porównaj znaczniki czasu z przebiegiem demo w README. Oczekuj jednej zakończonej i jednej prawdopodobnie przerwanej regeneracji. Sprawdź P0401, trzysekundową utratę i brak liczb na pulpicie podczas przerwy.

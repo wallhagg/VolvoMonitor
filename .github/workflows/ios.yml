@@ -63,4 +63,10 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - run: bash .github/scripts/report.sh bash .github/scripts/simulator.sh
+      - name: Build for iOS Simulator
+        run: |
+          bash .github/scripts/report.sh xcodebuild -project VolvoMonitor.xcodeproj -scheme VolvoMonitor \
+            -configuration Debug -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath "$RUNNER_TEMP/SimBuild" ARCHS="$(uname -m)" CODE_SIGNING_ALLOWED=NO build
+      - name: Launch demo and check two saved sessions
+        run: bash .github/scripts/report.sh bash .github/scripts/simulator.sh

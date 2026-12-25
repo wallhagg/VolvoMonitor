@@ -20,3 +20,16 @@
     }
   }
 #endif
+#if canImport(SwiftData)
+  extension StoreTests {
+    @MainActor func testBackgroundExport() async throws {
+      let store = try Store(demo: true, inMemory: true)
+      let trip = Trip(start: Date(), demo: true)
+      try store.save(trip, sample: Sample(time: trip.start, values: [.rpm: 900]))
+      let url = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+      defer { try? FileManager.default.removeItem(at: url) }
+      try await store.export(trips: [trip], csv: true, to: url)
+      XCTAssertTrue(try String(contentsOf: url, encoding: .utf8).contains(",rpm,900.0,rpm"))
+    }
+  }
+#endif

@@ -80,18 +80,18 @@ import Network
       return []
     }
   }
-  func export(csv: Bool) -> URL? {
+  func export(csv: Bool) async -> URL? {
     guard let store else {
       problem = true
       return nil
     }
     do {
-      let all = try history.map { Archive(trip: $0, samples: try store.samples($0.id)) }
       let name = (demo ? "DEMO" : "V40") + "-" + UUID().uuidString + (csv ? ".csv" : ".json")
       let url = FileManager.default.temporaryDirectory.appendingPathComponent(name)
-      try Archive.export(all, csv: csv).write(to: url, options: [.atomic, .completeFileProtection])
+      try await store.export(trips: history, csv: csv, to: url)
+      try Task.checkCancellation()
       return url
-    } catch {
+    } catch is CancellationError { return nil } catch {
       problem = true
       return nil
     }

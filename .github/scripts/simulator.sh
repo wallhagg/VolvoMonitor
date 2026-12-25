@@ -9,9 +9,6 @@ print(next(d["udid"] for r in sorted(devices,reverse=True) if ".iOS-26-" in r
 ')
 xcrun simctl boot "$device"
 trap 'xcrun simctl shutdown "$device" || true' EXIT
-xcodebuild -project VolvoMonitor.xcodeproj -scheme VolvoMonitor \
-  -configuration Debug -destination "id=$device" \
-  -derivedDataPath "$RUNNER_TEMP/SimBuild" CODE_SIGNING_ALLOWED=NO build
 app="$RUNNER_TEMP/SimBuild/Build/Products/Debug-iphonesimulator/VolvoMonitor.app"
 bundle=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$app/Info.plist")
 xcrun simctl bootstatus "$device" -b

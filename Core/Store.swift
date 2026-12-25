@@ -59,11 +59,48 @@
       try context.save()
     }
     func samples(_ key: UUID) throws -> [Sample] {
+      try Self.samples(key, in: context)
+    }
+
+    private nonisolated static func samples(_ key: UUID, in context: ModelContext) throws
+      -> [Sample]
+    {
       let query = FetchDescriptor<Detail>(
         predicate: #Predicate { $0.key == key }, sortBy: [SortDescriptor(\.date)])
       return try context.fetch(query).map {
         try JSONDecoder().decode(Sample.self, from: $0.payload)
       }
+    }
+
+    func export(trips: [Trip], csv: Bool, to url: URL) async throws {
+      let container = self.container
+      let writing = Task.detached(priority: .utility) {
+        #if os(iOS)
+          try Data().write(to: url, options: [.withoutOverwriting, .completeFileProtection])
+        #else
+          try Data().write(to: url, options: .withoutOverwriting)
+        #endif
+        do {
+          let file = try FileHandle(forWritingTo: url)
+          defer { try? file.close() }
+          let reader = ModelContext(container)
+          try Archive.stream(
+            trips, csv: csv,
+            fetch: { trip in
+              let values = try Self.samples(trip.id, in: reader).filter {
+                $0.time <= trip.last || trip.closed
+              }
+              return Archive(trip: trip, samples: values)
+            }
+          ) { try file.write(contentsOf: $0) }
+          try file.synchronize()
+        } catch {
+          try? FileManager.default.removeItem(at: url)
+          throw error
+        }
+      }
+      try await withTaskCancellationHandler(
+        operation: { try await writing.value }, onCancel: { writing.cancel() })
     }
   }
 #endif

@@ -19,42 +19,71 @@ struct Archive: Codable {
     }
   }
   static func export(_ records: [Archive], csv: Bool) throws -> Data {
+    var data = Data()
+    try stream(records, csv: csv, fetch: { $0 }) { data.append($0) }
+    return data
+  }
+
+  /// Materialize only one trip at a time and bound CSV buffering.
+  static func stream<S: Sequence>(
+    _ items: S, csv: Bool,
+    fetch: (S.Element) throws -> Archive, write: (Data) throws -> Void
+  ) throws {
     if !csv {
       let encoder = JSONEncoder()
       encoder.dateEncodingStrategy = .iso8601
       encoder.outputFormatting = [.sortedKeys]
-      return try encoder.encode(records)
+      try write(Data("[".utf8))
+      var first = true
+      for item in items {
+        try Task.checkCancellation()
+        if !first { try write(Data(",".utf8)) }
+        try write(encoder.encode(fetch(item)))
+        first = false
+      }
+      try write(Data("]".utf8))
+      return
     }
     let iso = ISO8601DateFormatter()
     func n(_ x: Double?) -> String { x.map { String($0) } ?? "" }
-    var rows = [
-      "session,demo,start,end,result,mileage_km,distance_km,before_g,after_g,peak_C,mean_kmh,duration_s,source,confidence,metric,value,unit"
-    ]
-    for a in records {
+    var buffer = Data(
+      "session,demo,start,end,result,mileage_km,distance_km,before_g,after_g,peak_C,mean_kmh,duration_s,source,confidence,metric,value,unit\r\n"
+        .utf8)
+    for item in items {
+      try Task.checkCancellation()
+      let a = try fetch(item)
       let t = a.trip
       let prefix = [t.id.uuidString, String(t.demo)]
-      func row(_ fields: [String]) { rows.append((prefix + fields).joined(separator: ",")) }
-      row([
+      func row(_ fields: [String]) throws {
+        buffer.append(contentsOf: (prefix + fields).joined(separator: ",").utf8)
+        buffer.append(contentsOf: [13, 10])
+        if buffer.count >= 256 * 1024 {
+          try Task.checkCancellation()
+          try write(buffer)
+          buffer.removeAll(keepingCapacity: true)
+        }
+      }
+      try row([
         iso.string(from: t.start), iso.string(from: t.last), "trip", "", n(t.measuredDistance), "",
         "", "",
         n(t.meanSpeed), n(t.engine), "", "", "average", n(t.average), "l/100 km",
       ])
       for b in t.burns {
-        row([
+        try row([
           iso.string(from: b.start), b.end.map { iso.string(from: $0) } ?? "", b.result.rawValue,
           n(b.mileage), n(b.distance), n(b.before), n(b.after), n(b.peak), n(b.mean), n(b.duration),
           b.source, b.confidence, "", "", "",
         ])
       }
       for f in t.faults {
-        row(
+        try row(
           [iso.string(from: f.time), "", "DTC"] + Array(repeating: "", count: 7) + [
             f.category, "", "code", f.code, "",
           ])
       }
       if let code = t.freezeCode {
         for m in Metric.allCases where t.freeze[m] != nil {
-          row(
+          try row(
             ["", "", "freeze"] + Array(repeating: "", count: 7) + [
               code, "", m.rawValue, n(t.freeze[m]), m.unit,
             ])
@@ -63,12 +92,12 @@ struct Archive: Codable {
       for s in a.samples {
         let base =
           [iso.string(from: s.time), "", s.gap ? "gap" : "reading"] + Array(repeating: "", count: 9)
-        if s.gap { row(base + ["", "", ""]) }
+        if s.gap { try row(base + ["", "", ""]) }
         for m in Metric.allCases where s.values[m] != nil {
-          row(base + [m.rawValue, n(s.values[m]), m.unit])
+          try row(base + [m.rawValue, n(s.values[m]), m.unit])
         }
       }
     }
-    return Data((rows.joined(separator: "\r\n") + "\r\n").utf8)
+    if !buffer.isEmpty { try write(buffer) }
   }
 }

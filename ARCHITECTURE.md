@@ -13,7 +13,7 @@
 
 SwiftData używa dwóch lokalnych konfiguracji Simulation i Vehicle bez CloudKit. Summary zawiera zakodowane podsumowanie, Detail próbki co około 5 s i zdarzenia. Przy otwarciu magazynu lub zmianie retencji usuwane są stare szczegóły. Przetrwają podsumowania i regeneracje. Otwarte sesje po awaryjnym zamknięciu dostają przerwę. Zapisy mogą utracić ostatnie sekundy przed ubiciem procesu.
 
-CSV ma wiersze trip, reading, gap, DTC, freeze oraz statusy cykli. JSON przechowuje pełne struktury, w tym Freeze Frame. Jednostki archiwum są metryczne niezależnie od preferencji. Czas eksportu zapisano w ISO 8601. Plik powstaje w chronionym katalogu tymczasowym. Udostępnij go świadomie. Eksport całej historii i pobieranie wykresów odbywa się w pamięci, więc przy długiej retencji może trwać dłużej.
+CSV ma wiersze trip, reading, gap, DTC, freeze oraz statusy cykli. JSON przechowuje pełne struktury, w tym Freeze Frame. Jednostki archiwum są metryczne niezależnie od preferencji. Czas eksportu zapisano w ISO 8601. Plik powstaje w chronionym katalogu tymczasowym. Udostępnij go świadomie. Eksport używa osobnego kontekstu SwiftData poza głównym aktorem. Próbki są pobierane dla jednej sesji naraz. CSV jest zapisywany porcjami około 256 KiB, a JSON po jednej sesji. Anulowanie lub błąd zapisu usuwa niekompletny plik. Pamięć potrzebna do eksportu i wykresów zależy nadal od długości pojedynczej sesji.
 
 ## Rozbudowa
 

@@ -6,7 +6,7 @@ Każdy etap dotyczy implementacji w repozytorium. Walidacja iOS i auta jest osob
 - [x] 3. Pulpit i symulacja. Test cyklu demo oraz analiza składni SwiftUI.
 - [x] 4. BLE, TCP, Bonjour, lista odczytów i granice wiadomości. Testy parsera strumienia i odmowy niedozwolonych komend.
 - [x] 5. ISO-TP, kolejka, bitmapy, DTC, Freeze Frame i standardowe PID. Testy poprawnych i uszkodzonych ramek.
-- [x] 6. Przegląd profilu Volvo. Brak potwierdzenia D5204. Rozszerzenia zablokowane, test odmowy 22.
+- [x] 6. Przegląd profilu Volvo. Brak potwierdzenia pary D5204T4 i EDC17CP48 dla egzemplarza. Rozszerzenia zablokowane, test odmowy 22.
 - [x] 7. DPF z flagi 018B, statystyki cyklu i wyniki niepewne. Test zakończenia, przerwania i utraty danych.
 - [x] 8. Historia, wykresy i eksport. Test JSON, CSV, średnich i przerwy. SwiftData do sprawdzenia na iOS.
 - [x] 9. Trzy widżety i Live Activity. Test zakodowania, odtworzenia i wygaśnięcia stanu. Prezentacja CarPlay do sprawdzenia.
@@ -17,4 +17,4 @@ Każdy etap dotyczy implementacji w repozytorium. Walidacja iOS i auta jest osob
 - [ ] Sprawdzić podpis obu celów, profile i instalację na iPhonie. Weryfikacja CarPlay i bieżących wytycznych Apple pozostaje otwarta.
 - [ ] Przeprowadzić procedurę z TESTING.md dla każdego rzeczywistego adaptera, w tym zablokowanego ekranu i start-stop.
 - [ ] Potwierdzić dokładny silnik oraz wersję ECM. Nie aktywować dedykowanych DID bez dokumentacji i danych referencyjnych. Sadza i popiół wyłącznie w demo. Korekty wtrysków niedostępne.
-- [ ] Rozszerzać ograniczony słownik DTC o zweryfikowane tłumaczenia. Przetestować wydajność eksportu dużej historii i długotrwałe zużycie energii.
+- [ ] Rozszerzać ograniczony słownik DTC o zweryfikowane tłumaczenia. Zmierzyć zużycie energii i pamięci przy długiej jeździe i eksporcie na iPhonie.

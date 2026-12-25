@@ -328,3 +328,32 @@ extension CoreTests {
     XCTAssertEqual(metrics.first?["durationSeconds"] as? Double, 60)
   }
 }
+
+extension CoreTests {
+  func testStreamingExports() throws {
+    let trips = (0..<3).map { Trip(start: Date(timeIntervalSince1970: Double($0)), demo: true) }
+    func load(_ trip: Trip) -> Archive {
+      Archive(
+        trip: trip,
+        samples: Array(
+          repeating: Sample(time: trip.start, values: Demo(tick: 30).values), count: 120))
+    }
+    var chunks = [Data]()
+    try Archive.stream(trips, csv: true, fetch: load) { chunks.append($0) }
+    XCTAssertGreaterThan(chunks.count, 1)
+    XCTAssertLessThan(chunks.map(\.count).max()!, 257 * 1024)
+    let csv = String(decoding: chunks.flatMap { $0 }, as: UTF8.self)
+    XCTAssertEqual(csv.components(separatedBy: "session,demo").count, 2)
+    XCTAssertEqual(csv.components(separatedBy: ",trip,").count, 4)
+    var data = Data()
+    try Archive.stream(trips, csv: false, fetch: load) { data.append($0) }
+    let decoder = JSONDecoder()
+    decoder.dateDecodingStrategy = .iso8601
+    XCTAssertEqual(try decoder.decode([Archive].self, from: data).map(\.trip.id), trips.map(\.id))
+    XCTAssertEqual(try Archive.export([], csv: false), Data("[]".utf8))
+    XCTAssertThrowsError(
+      try Archive.stream(trips, csv: true, fetch: load) { _ in
+        throw CocoaError(.fileWriteOutOfSpace)
+      })
+  }
+}

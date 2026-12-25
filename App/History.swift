@@ -69,15 +69,23 @@ struct DPFView: View {
 struct HistoryView: View {
   @ObservedObject var vm: Monitor
   @State private var link: URL?
+  @State private var exportingCSV: Bool?
   var body: some View {
     NavigationStack {
       List {
         Section {
           HStack {
-            Button("CSV") { link = vm.export(csv: true) }
-            Button("JSON") { link = vm.export(csv: false) }
+            Button("CSV") { exportingCSV = true }
+            Button("JSON") { exportingCSV = false }
+            if exportingCSV != nil { ProgressView() }
             if let link { ShareLink(item: link) }
-          }.buttonStyle(.bordered)
+          }.buttonStyle(.bordered).disabled(exportingCSV != nil)
+            .task(id: exportingCSV) {
+              guard let csv = exportingCSV else { return }
+              link = nil
+              link = await vm.export(csv: csv)
+              exportingCSV = nil
+            }
         }
         ForEach(vm.history) { trip in
           NavigationLink {

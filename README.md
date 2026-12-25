@@ -2,7 +2,7 @@
 
 Natywny projekt SwiftUI dla iPhone’a z iOS 26. Profil docelowy to Volvo V40 II, 2012, 2.0 D4 177 KM, pięć cylindrów. Języki polski i angielski. Brak konta, serwera, reklam i zewnętrznych bibliotek. Aplikacja niezależna od producenta samochodu.
 
-**Status projektu** — kod aplikacji, widżetów i testów jest dostępny. Rdzeń Swift był testowany na Linuksie. Kompilacja w Xcode, działanie na drodze, zgodność ECU, BLE, Wi-Fi i CarPlay pozostają niepotwierdzone. Nie używaj jako jedynego przyrządu diagnostycznego.
+**Status projektu** — kod aplikacji, widżetów i testów jest dostępny. Kompilację aplikacji i widżetów sprawdzono w Xcode na macOS, logikę także na Linuksie. Działanie na drodze, zgodność ECU, BLE, Wi-Fi i CarPlay wymagają prób na sprzęcie. Nie używaj jako jedynego przyrządu diagnostycznego.
 
 ## Pierwsze uruchomienie
 
