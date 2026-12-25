@@ -7,6 +7,11 @@ struct Burn: Codable, Identifiable {
   let before: Double?
   let source: String
   var confidence: String { source == "demo" ? "demo" : "directFlag" }
+  // nil means the older archive did not record the transition.
+  var observedStart: Bool?
+  enum Kind: String, Codable { case regenActive, regenPassive, regenMixed }
+  var kind: Kind?
+  var peakPressure: Double?
   var end: Date?
   var endMileage: Double?
   func distanceSince(at current: Double?) -> Double? {
@@ -33,6 +38,7 @@ struct Trip: Codable, Identifiable {
   var speedSeconds = 0.0
   var peaks = Values(), totals = Values(), weights = Values()
   var burns = [Burn]()
+  private var lastInactive: Date?
   var faults = [Fault]()
   var freeze = Values(), freezeCode: String?
   var vehicleReport: VehicleReport?
@@ -84,15 +90,23 @@ struct Trip: Codable, Identifiable {
         weights[m, default: 0] += dt
       }
     }
-    if var burn = active, let temp = [v[.inlet], v[.outlet]].compactMap({ $0 }).max() {
-      burn.peak = max(burn.peak ?? temp, temp)
+    if var burn = active {
+      if let temp = [v[.inlet], v[.outlet]].compactMap({ $0 }).max() {
+        burn.peak = max(burn.peak ?? temp, temp)
+      }
+      if let pressure = v[.differential] {
+        burn.peakPressure = max(burn.peakPressure ?? pressure, pressure)
+      }
       burns[burns.count - 1] = burn
     }
   }
   @discardableResult
-  mutating func detect(_ flag: Bool?, at time: Date, values: Values, engineOff: Bool = false)
+  mutating func detect(
+    _ flag: Bool?, at time: Date, values: Values, engineOff: Bool = false, activeType: Bool? = nil
+  )
     -> Regen
   {
+    defer { lastInactive = !engineOff && flag == false ? time : nil }
     if active != nil && (engineOff || flag != true) {
       let i = burns.count - 1
       burns[i].end = time
@@ -107,7 +121,15 @@ struct Trip: Codable, Identifiable {
         Burn(
           start: time, mileage: values[.odometer], before: values[.grams],
           source: demo ? "demo" : "018B",
+          observedStart: lastInactive.map { (0...15).contains(time.timeIntervalSince($0)) }
+            ?? false,
+          peakPressure: values[.differential],
           peak: [values[.inlet], values[.outlet]].compactMap { $0 }.max()))
+    }
+    if flag, let activeType, var current = active {
+      let kind: Burn.Kind = activeType ? .regenActive : .regenPassive
+      current.kind = current.kind.map { $0 == kind ? kind : .regenMixed } ?? kind
+      burns[burns.count - 1] = current
     }
     return flag ? .active : .inactive
   }

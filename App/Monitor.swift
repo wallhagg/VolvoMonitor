@@ -75,8 +75,10 @@ import Network
       store = storage
     } catch { problem = true }
   }
-  func samples(_ key: UUID) -> [Sample] {
-    do { return try store?.samples(key) ?? [] } catch {
+  func samples(_ key: UUID, from start: Date, through end: Date) async -> [Sample] {
+    do {
+      return try await store?.samples(key, from: start, through: end) ?? []
+    } catch is CancellationError { return [] } catch {
       problem = true
       return []
     }
@@ -227,7 +229,8 @@ import Network
       values[.since] = lastBurn?.distanceSince(at: current)
     }
     if let lastFlag, now.timeIntervalSince(lastFlag) > 15 {
-      trip?.detect(nil, at: lastFlag, values: [:])
+      let end = trip?.last ?? lastFlag
+      trip?.detect(nil, at: end, values: [:])
       self.lastFlag = nil
       status = .unknown
       save()
@@ -269,7 +272,10 @@ import Network
     let old = status
     if isStatus || off {
       lastFlag = now
-      status = trip?.detect(flag, at: now, values: values, engineOff: off) ?? .unknown
+      let type =
+        demo ? (flag == true ? true : nil) : trip?.vehicleReport?.observation(139)?.activeType
+      status =
+        trip?.detect(flag, at: now, values: values, engineOff: off, activeType: type) ?? .unknown
       if status != old {
         switch status {
         case .active: delivery.notify(.startDPF, p: p)

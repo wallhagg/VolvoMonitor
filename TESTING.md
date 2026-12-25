@@ -2,9 +2,11 @@
 
 ## Automatyczne
 
-W katalogu głównym uruchom `swift test`. Na Linuksie sprawdzono 28 metod XCTest w Swift 6.2. Testy obejmują niezależną listę dozwolonych poleceń, składanie promptu, ISO-TP, długości, odpowiedzi negatywne, przeliczenia, DTC, bitmapy i kolejkę, inicjalizację symulowanego ELM, limit tempa, odłączenie, świeżość, demo, DPF, przerwy, archiwum oraz stan widżetów i aktywności. Test archiwum sprawdza serializację. Trzy dodatkowe testy StoreTests na macOS używają SwiftData w pamięci. Sprawdzają retencję raportów i próbek, odzyskiwanie, izolację magazynów oraz eksport z osobnego kontekstu. Na Linuksie są wyłączone. Test stanu nie uruchamia WidgetKit. GitHub Actions wymaga wypchnięcia gałęzi i działającego runnera macos-26-intel. Sprawdź wynik kroku xcodebuild przed podpisywaniem.
+W katalogu głównym uruchom `swift test`. Na Linuksie sprawdzono 36 metod XCTest w Swift 6.2. Testy obejmują niezależną listę dozwolonych poleceń, składanie promptu, ISO-TP, długości, odpowiedzi negatywne, przeliczenia, DTC, bitmapy i kolejkę, inicjalizację symulowanego ELM, limit tempa, odłączenie, świeżość, demo, DPF, przerwy, archiwum oraz stan widżetów i aktywności. Test archiwum sprawdza serializację. Cztery dodatkowe testy StoreTests na macOS używają SwiftData w pamięci. Sprawdzają retencję raportów i próbek, odzyskiwanie, izolację magazynów oraz eksport z osobnego kontekstu. Na Linuksie są wyłączone. Test stanu nie uruchamia WidgetKit. GitHub Actions wymaga wypchnięcia gałęzi i działającego runnera macos-26-intel. Sprawdź wynik kroku xcodebuild przed podpisywaniem.
 
 W wersji 1.1 sprawdź obsługę pojedynczych pól 0170, 0178 i 018B, brak danych, zero, format i dostępność CALID, odczyt sesji bez raportu oraz JSON raportu. Na emulatorze porównaj zarejestrowane bajty z raportem i potwierdź brak 0900 przed wybraniem przycisku. Przy zerowej masce 0900 nie powinno być 0904. Porównaj stan archiwalny po odłączeniu z pustym pulpitem.
+
+W wersji 1.2 sprawdź granice kalendarzowe, zmianę typu regeneracji, ujemną i zerową różnicę ciśnień, brak ciągłości, wykluczenie cykli z nieznanym początkiem oraz odseparowanie eksportu DPF od raportu ECU. Test SwiftData sprawdza pobieranie próbek jednej sesji wraz z obiema granicami czasu i przerwą.
 
 ## GitHub Actions
 
@@ -16,6 +18,7 @@ Drugie zadanie uruchamia aplikację na czystym symulatorze iPhone’a z iOS 26. 
 
 - Uruchom demo w obu językach, ciemnym i jasnym wyglądzie oraz zwiększonym rozmiarze tekstu. Ukryj RPM, przestaw kafelki, zmień jednostki i uruchom ponownie. Zweryfikuj zachowanie wyborów.
 - Przed startem włącz próbne alerty. Porównaj znaczniki czasu z przebiegiem demo w README. Oczekuj jednej zakończonej i jednej prawdopodobnie przerwanej regeneracji. Sprawdź P0401, trzysekundową utratę i brak liczb na pulpicie podczas przerwy.
+- Po demo w DPF wybierz bieżący tydzień. Oczekuj jednego zakończenia i jednego prawdopodobnego przerwania. Otwórz cykl, porównaj obie temperatury, sprawdź odczyt kursora, jednostki i eksport CSV/JSON wyłącznie dla przerwania. Wybierz starszy okres i sprawdź pustą listę. Po otwarciu historii 1.1 oczekuj informacji o niepotwierdzonym początku.
 - Porównaj dwie sesje, przesuń kursor na wykresie. Udostępnij CSV i JSON, porównaj stan cykli. Zamknij aplikację podczas aktywnego cyklu, otwórz ponownie. Sprawdź nieznany wynik oraz oddzielne magazyny po przełączeniu na BLE. Zweryfikuj wygaśnięcie szczegółów po wybranym okresie.
 - Sprawdź [scenariusze CarPlay](CARPLAY.md) w symulatorze i na telefonie. Nie zakładaj natychmiastowych aktualizacji. Sprawdź zachowanie po wyłączeniu powiadomień i Live Activities.
 

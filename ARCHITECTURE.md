@@ -17,6 +17,12 @@ Opcjonalne pole Trip.vehicleReport przechowuje mapę obsługi, ostatni wynik dla
 
 CSV ma wiersze trip, reading, gap, DTC, freeze oraz statusy cykli. JSON przechowuje pełne struktury, w tym Freeze Frame. Jednostki archiwum są metryczne niezależnie od preferencji. Czas eksportu zapisano w ISO 8601. Plik powstaje w chronionym katalogu tymczasowym. Udostępnij go świadomie. Eksport używa osobnego kontekstu SwiftData poza głównym aktorem. Próbki są pobierane dla jednej sesji naraz. CSV jest zapisywany porcjami około 256 KiB, a JSON po jednej sesji. Anulowanie lub błąd zapisu usuwa niekompletny plik. Pamięć potrzebna do eksportu i wykresów zależy nadal od długości pojedynczej sesji.
 
+## Analiza DPF
+
+CycleAnalysis przypisuje obserwacje do lokalnego okresu według daty pierwszej aktywnej flagi. Przedział obejmuje początek i wyklucza początek kolejnego okresu. Filtr wyniku zawęża listę i eksport. Wykresy korzystają z odczytu SwiftData w osobnym kontekście dla wybranej sesji i granic czasowych. Brak pola, przerwa w danych lub odstęp powyżej 15 sekund rozdzielają linie. Konwersja jednostek jest wspólna dla wykresów i etykiet.
+
+CycleExport buduje osobny zestaw pól CSV/JSON w jednostkach metrycznych. Eksport obejmuje również wyniki nieznane, o ile obserwacja ma czas końcowy. Zachowuje informację o źródle, statusie i obserwacji początku. Brak pola observedStart w JSON lub pusta kolumna observed_start w CSV oznacza zapis sprzed 1.2. Czasy oznaczają ramy obserwacji. Eksport DPF pomija identyfikatory sesji i kalibracji, surowe ramki, kody usterek oraz próbki jazdy.
+
 ## Rozbudowa
 
 Nowe adaptery dodawaj jako GATT z osobnymi UUID usługi, zapisu i odbioru. Nowy silnik wymaga odrębnego zestawu udokumentowanych odczytów, identyfikacji ECU i testów odpowiedzi. Nie rozszerzaj otwarcie zakresu usług. Nie przyjmuj ciągów poleceń z konfiguracji. Przed zmianą typów Codable zapewnij migrację i test odczytu starszych archiwów.

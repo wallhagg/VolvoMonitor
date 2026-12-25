@@ -27,8 +27,9 @@ enum Metric: String, Codable, CaseIterable, Identifiable {
     default: return "%"
     }
   }
-  func display(_ value: Double?, imperial: Bool) -> String {
-    guard var v = value, v.isFinite else { return "—" }
+  func converted(_ value: Double, imperial: Bool) -> (value: Double, unit: String)? {
+    guard value.isFinite else { return nil }
+    var v = value
     var u = unit
     if imperial {
       switch unit {
@@ -42,7 +43,7 @@ enum Metric: String, Codable, CaseIterable, Identifiable {
         v *= unit == "bar" ? 14.5038 : unit == "kPa" ? 0.145038 : 0.0145038
         u = "psi"
       case "l/100 km":
-        guard v > 0 else { return "—" }
+        guard v > 0 else { return nil }
         v = 235.215 / v
         u = "mpg US"
       case "l/h":
@@ -51,6 +52,10 @@ enum Metric: String, Codable, CaseIterable, Identifiable {
       default: break
       }
     }
+    return v.isFinite ? (v, u) : nil
+  }
+  func display(_ value: Double?, imperial: Bool) -> String {
+    guard let value, let (v, u) = converted(value, imperial: imperial) else { return "—" }
     let digits =
       [.rpm, .runtime, .speed].contains(self)
       ? 0

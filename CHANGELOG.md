@@ -1,5 +1,12 @@
 # Zmiany
 
+## 1.2 (3)
+
+- Szczegóły cyklu DPF z wykresem, szczytem różnicy ciśnień i zapisem typów zgłoszonych podczas regeneracji.
+- Wybór okresu historycznego i wyniku obserwacji. Osobne pliki CSV i JSON dla wybranych cykli.
+- Średnie uwzględniają wyłącznie zakończone obserwacje z uchwyconym początkiem. Starsze zapisy pozostają dostępne.
+- Poprawione jednostki wykresów, przerwy w liniach przy utracie danych oraz odczyt próbek poza głównym aktorem. Zakres zapytań do auta bez zmian.
+
 ## 1.1 (2)
 
 - Raport sesji w diagnostyce i historii, eksport JSON, maski dostępności i ostatnie odpowiedzi ECU. Starsze sesje otwierają się bez raportu.

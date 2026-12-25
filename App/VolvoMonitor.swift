@@ -15,7 +15,7 @@ import UserNotifications
           Tab(vm.l("dashboard"), systemImage: "gauge.with.dots.needle.67percent") {
             Dashboard(vm: vm)
           }
-          Tab("DPF", systemImage: "aqi.medium") { DPFView(vm: vm) }
+          Tab("DPF", systemImage: "aqi.medium") { DPFView(vm: vm).id(vm.demo) }
           Tab(vm.l("history"), systemImage: "chart.xyaxis.line") { HistoryView(vm: vm).id(vm.demo) }
           Tab(vm.l("diagnostics"), systemImage: "stethoscope") { Diagnostics(vm: vm) }
           Tab(vm.l("settings"), systemImage: "gearshape") { SettingsView(vm: vm) }

@@ -1,8 +1,14 @@
-# Volvo Monitor 1.1
+# Volvo Monitor 1.2
 
 Natywny projekt SwiftUI dla iPhone’a z iOS 26. Profil docelowy to Volvo V40 II, 2012, 2.0 D4 177 KM, pięć cylindrów. Języki polski i angielski. Brak konta, serwera, reklam i zewnętrznych bibliotek. Aplikacja niezależna od producenta samochodu.
 
 **Status projektu** — kod aplikacji, widżetów i testów jest dostępny. Kompilację aplikacji i widżetów sprawdzono w Xcode na macOS, logikę także na Linuksie. Działanie na drodze, zgodność ECU, BLE, Wi-Fi i CarPlay wymagają prób na sprzęcie. Nie używaj jako jedynego przyrządu diagnostycznego.
+
+## Historia DPF w wersji 1.2
+
+Na karcie **DPF** wybierz okres, a następnie dowolny dzień z interesującego tygodnia, miesiąca lub roku. Sekcja statystyk pokazuje wyniki z całego okresu. Poniżej możesz ograniczyć listę i eksport do jednego wyniku obserwacji. Otwórz cykl, aby obejrzeć temperatury przed i za filtrem, różnicę ciśnień lub inne dostępne pomiary. Dotknięcie wykresu pokazuje wartość i czas próbki. Po wygaśnięciu próbek nadal można otworzyć podsumowanie.
+
+Aplikacja odróżnia zaobserwowany początek od pierwszego odczytu w trakcie wypalania. Starsze zapisy i niepełne obserwacje widać w historii. Do średnich trafiają tylko cykle z zaobserwowanym początkiem i końcem. Litera **n** oznacza liczbę cykli lub par użytych do obliczeń. Osobny eksport DPF do CSV lub JSON obejmuje wybrane zamknięte obserwacje. Zawiera daty, przebiegi i pomiary. Przed udostępnieniem sprawdź zawartość.
 
 ## Raport odczytów ECU
 

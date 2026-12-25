@@ -67,6 +67,24 @@
       try Self.samples(key, in: context)
     }
 
+    func samples(_ key: UUID, from start: Date, through end: Date) async throws -> [Sample] {
+      guard end >= start else { return [] }
+      let container = self.container
+      let reading = Task.detached(priority: .userInitiated) {
+        let reader = ModelContext(container)
+        let query = FetchDescriptor<Detail>(
+          predicate: #Predicate { $0.key == key && $0.date >= start && $0.date <= end },
+          sortBy: [SortDescriptor(\.date)])
+        let decoder = JSONDecoder()
+        return try reader.fetch(query).map { detail in
+          try Task.checkCancellation()
+          return try decoder.decode(Sample.self, from: detail.payload)
+        }
+      }
+      return try await withTaskCancellationHandler(
+        operation: { try await reading.value }, onCancel: { reading.cancel() })
+    }
+
     private nonisolated static func samples(_ key: UUID, in context: ModelContext) throws
       -> [Sample]
     {

@@ -39,6 +39,11 @@ for _ in range(90):
         if len(trips) >= 2 and all(t["demo"] and t["closed"] for t in trips):
             assert {"finished", "interrupted"} <= burns, last
             assert "P0401" in codes and any(s["gap"] for s in samples), last
+            cycles = [b for trip in trips for b in trip["burns"]]
+            assert all(b["observedStart"] and b["kind"] == "regenActive" for b in cycles), last
+            assert all(b["peakPressure"] > 0 and b["peak"] > 0 for b in cycles), last
+            assert all(any(b["start"] <= s["time"] <= b["end"] and not s["gap"] for s in samples)
+                       for b in cycles), last
             assert len(samples) >= 10, last
             assert all("vehicleReport" not in trip for trip in trips), last
             metrics = {k for sample in samples for k in sample["values"] if isinstance(k,str)}

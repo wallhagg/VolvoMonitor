@@ -3,19 +3,15 @@ import SwiftUI
 
 struct DPFView: View {
   @ObservedObject var vm: Monitor
-  @State private var period = 0
+  @State private var period = CycleAnalysis.Period.all
+  @State private var anchor = Date()
+  @State private var outcome: Regen?
   var body: some View {
-    let all = vm.history.flatMap(\.burns).sorted { $0.start < $1.start }
-    let units: [Calendar.Component] = [.weekOfYear, .month, .year]
-    let burns = all.filter {
-      period == 0
-        || Calendar.current.isDate($0.start, equalTo: Date(), toGranularity: units[period - 1])
-    }
-    let completed = burns.filter { $0.result == .finished }
-    let intervals = zip(completed, completed.dropFirst()).compactMap { a, b -> Double? in
-      guard let x = a.mileage, let y = b.mileage, y >= x else { return nil }
-      return y - x
-    }
+    let analysis = CycleAnalysis(trips: vm.history, period: period, anchor: anchor)
+    let selected = analysis.filtered(outcome).filter { $0.burn.end != nil }
+    let lastEnd = vm.history.lazy.compactMap {
+      $0.burns.last(where: { $0.result == .finished })?.end
+    }.first
     return NavigationStack {
       List {
         Section(vm.l("status")) {
@@ -29,7 +25,7 @@ struct DPFView: View {
             LabeledContent(vm.l("regenKind"), value: vm.l(type ? "regenActive" : "regenPassive"))
           }
           if let start = vm.trip?.active?.start, vm.status == .active { Text(start, style: .timer) }
-          if let end = all.last(where: { $0.result == .finished })?.end {
+          if let end = lastEnd {
             LabeledContent(vm.l("lastBurn")) { Text(end, style: .relative) }
           }
           ForEach([
@@ -42,33 +38,67 @@ struct DPFView: View {
         }
         Section(vm.l("statistics")) {
           Picker(vm.l("period"), selection: $period) {
-            ForEach(0..<4) { i in Text(vm.l(["all", "week", "month", "year"][i])).tag(i) }
+            ForEach(CycleAnalysis.Period.allCases, id: \.self) { p in
+              Text(vm.l(p.rawValue)).tag(p)
+            }
           }.pickerStyle(.segmented)
-          LabeledContent(vm.l("finished"), value: String(completed.count))
+          if let range = analysis.range {
+            DatePicker(
+              vm.l("anchorDate"), selection: $anchor, in: ...Date(), displayedComponents: .date)
+            Text(
+              range.start.formatted(date: .abbreviated, time: .omitted) + " – "
+                + range.end.addingTimeInterval(-1).formatted(date: .abbreviated, time: .omitted)
+            )
+            .font(.caption).foregroundStyle(.secondary)
+          }
+          ForEach([Regen.finished, .interrupted, .unknown], id: \.self) { state in
+            LabeledContent(vm.l(state.rawValue), value: String(analysis.filtered(state).count))
+          }
           LabeledContent(
-            vm.l("interrupted"), value: String(burns.filter { $0.result == .interrupted }.count))
+            vm.l("meanTime") + " (n = \(analysis.durations.count))",
+            value: vm.format(.runtime, CycleAnalysis.mean(analysis.durations)))
           LabeledContent(
-            vm.l("meanTime"), value: vm.format(.runtime, mean(completed.compactMap(\.duration))))
-          LabeledContent(vm.l("interval"), value: vm.format(.interval, mean(intervals)))
+            vm.l("interval") + " (n = \(analysis.intervals.count))",
+            value: vm.format(.interval, CycleAnalysis.mean(analysis.intervals)))
+          Text(vm.l("cycleStatsNote")).font(.footnote).foregroundStyle(.secondary)
         }
-        ForEach(Array(burns.reversed())) { burn in
-          DisclosureGroup(burn.start.formatted() + " · " + vm.l(burn.result.rawValue)) {
-            Text(burn.source + " · " + vm.l(burn.confidence))
-            if let end = burn.end { Text(end.formatted()) }
-            LabeledContent(vm.l("duration"), value: vm.format(.runtime, burn.duration))
-            LabeledContent(vm.l("odometer"), value: vm.format(.odometer, burn.mileage))
-            LabeledContent(vm.l("distance"), value: vm.format(.since, burn.distance))
-            LabeledContent(
-              vm.l("grams"),
-              value: vm.format(.grams, burn.before) + " → " + vm.format(.grams, burn.after))
-            LabeledContent("Max EGT", value: vm.format(.inlet, burn.peak))
-            LabeledContent("Ø " + vm.l("speed"), value: vm.format(.speed, burn.mean))
+        Section(vm.l("cycleHistory")) {
+          Picker(vm.l("cycleResult"), selection: $outcome) {
+            Text(vm.l("all")).tag(nil as Regen?)
+            ForEach([Regen.finished, .interrupted, .unknown], id: \.self) { state in
+              Text(vm.l(state.rawValue)).tag(Optional(state))
+            }
+          }
+          if selected.isEmpty {
+            Label(vm.l("noCycles"), systemImage: "calendar")
+          } else {
+            CycleShare(vm: vm, cycles: selected)
+            ForEach(selected) { event in
+              NavigationLink {
+                CycleDetail(vm: vm, event: event)
+              } label: {
+                VStack(alignment: .leading, spacing: 5) {
+                  Label(
+                    vm.l(event.burn.result.rawValue),
+                    systemImage: event.burn.result == .finished
+                      ? "checkmark.circle" : "questionmark.circle"
+                  )
+                  .font(.headline)
+                  Text(
+                    event.burn.start.formatted() + " · " + vm.format(.runtime, event.burn.duration)
+                  )
+                  .font(.subheadline).monospacedDigit()
+                  if event.burn.observedStart != true {
+                    Text(vm.l("partialCycle")).font(.caption).foregroundStyle(.secondary)
+                  }
+                }
+              }
+            }
           }
         }
       }.navigationTitle("DPF")
     }
   }
-  func mean(_ a: [Double]) -> Double? { a.isEmpty ? nil : a.reduce(0, +) / Double(a.count) }
 }
 
 struct HistoryView: View {
@@ -109,18 +139,14 @@ struct HistoryView: View {
     }
   }
 }
-private struct Point: Identifiable {
-  let id = UUID()
-  let x, y: Double
-  let series, group: String
-}
 struct Comparison: View {
   @ObservedObject var vm: Monitor
   let first: Trip
   @State private var second: UUID?
   @State private var metric = Metric.speed
   @State private var x: Double?
-  @State private var points = [Point]()
+  @State private var lines = [PlotLine]()
+  @State private var loading = false
   var selected: [Trip] { [first] + vm.history.filter { $0.id == second } }
   var body: some View {
     List {
@@ -133,28 +159,10 @@ struct Comparison: View {
       Picker(vm.l("metric"), selection: $metric) {
         ForEach(Metric.allCases) { m in Text(vm.l(m.rawValue)).tag(m) }
       }
-      if points.isEmpty {
-        Text(vm.l("unavailable"))
+      if loading {
+        ProgressView()
       } else {
-        Chart {
-          ForEach(points) { p in
-            LineMark(
-              x: .value("s", p.x), y: .value(metric.unit, p.y), series: .value("Series", p.group)
-            )
-            .foregroundStyle(by: .value("Trip", p.series))
-          }
-          if let x { RuleMark(x: .value("s", x)).foregroundStyle(.secondary) }
-        }.frame(height: 230).chartXSelection(value: $x).chartXAxisLabel("s").chartYAxisLabel(
-          metric.unit)
-        if let x {
-          ForEach(selected) { t in
-            if let p = points.filter({ $0.series == title(t) }).min(by: {
-              abs($0.x - x) < abs($1.x - x)
-            }), abs(p.x - x) < 6 {
-              Text(p.series + " · " + vm.format(metric, p.y))
-            }
-          }
-        }
+        ReadingPlot(vm: vm, lines: lines, selection: $x)
       }
       ForEach(selected) { t in
         Section(title(t)) {
@@ -182,21 +190,20 @@ struct Comparison: View {
           }
         }
       }
-    }.task(id: metric.id + (second?.uuidString ?? "")) {
-      points = []
+    }.task(id: metric.id + (second?.uuidString ?? "") + String(vm.p.imperial)) {
+      loading = true
+      x = nil
+      var plots = [PlotLine]()
       for t in selected {
-        var group = 0
-        for s in vm.samples(t.id) {
-          guard !s.gap, let y = s.values[metric] else {
-            group += 1
-            continue
-          }
-          points.append(
-            Point(
-              x: s.time.timeIntervalSince(t.start), y: y, series: title(t),
-              group: t.id.uuidString + String(group)))
-        }
+        let samples = await vm.samples(t.id, from: t.start, through: t.last)
+        guard !Task.isCancelled else { return }
+        plots.append(
+          PlotLine(
+            title: title(t), metric: metric, samples: samples, start: t.start,
+            end: t.last, imperial: vm.p.imperial))
       }
+      lines = plots
+      loading = false
     }
   }
   func title(_ trip: Trip) -> String {

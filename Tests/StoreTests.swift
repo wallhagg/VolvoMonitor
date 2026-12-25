@@ -38,6 +38,26 @@
       XCTAssertNil(try store.load(days: 30).first?.vehicleReport)
     }
 
+    @MainActor func testCycleWindowReadsOneSessionWithInclusiveBounds() async throws {
+      let store = try Store(demo: true, inMemory: true)
+      let t = Date(timeIntervalSince1970: 1_700_000_000)
+      let trip = Trip(start: t, demo: true)
+      for second in 0...4 {
+        try store.save(
+          trip,
+          sample: Sample(
+            time: t.addingTimeInterval(Double(second)), values: [.speed: Double(second)],
+            gap: second == 2))
+      }
+      try store.save(
+        Trip(start: t, demo: true),
+        sample: Sample(time: t.addingTimeInterval(2), values: [.speed: 999]))
+      let data = try await store.samples(
+        trip.id, from: t.addingTimeInterval(1), through: t.addingTimeInterval(3))
+      XCTAssertEqual(data.map { $0.values[.speed] }, [1, 2, 3])
+      XCTAssertTrue(data[1].gap)
+    }
+
     @MainActor func testBackgroundExport() async throws {
       let store = try Store(demo: true, inMemory: true)
       let trip = Trip(start: Date(), demo: true)
