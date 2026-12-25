@@ -1,5 +1,12 @@
 # Zmiany
 
+## 1.5 (6)
+
+- Cztery edytowalne pulpity, duże wskazania i osobne przywracanie domyślnych układów. Zachowana konfiguracja kafelków z wersji 1.4.
+- Szczegóły kafelka z wykresem z jednej lub pięciu minut, czasem pomiaru, minimum, maksimum, liczbą próbek i wyborem punktu.
+- Wskaźnik trwania obserwowanej regeneracji, dystans sesji i średnie spalanie na pulpicie. Ostrzeżenia o przekroczeniach ustawionych progów widoczne na każdym pulpicie.
+- Jednostki progów temperatury zgodne z preferencjami. Automatyczne czyszczenie bufora wykresów po rozłączeniu.
+
 ## 1.4 (5)
 
 - Jednorazowy test BLE lub Wi-Fi z pulpitu i ustawień, etapy ELM327 i ECU, przerwanie przy 0 rpm oraz wynik dla każdego sprawdzanego pola DPF.

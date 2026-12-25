@@ -1,8 +1,16 @@
-# Volvo Monitor 1.4
+# Volvo Monitor 1.5
 
 Natywny projekt SwiftUI dla iPhone’a z iOS 26. Profil docelowy to Volvo V40 II, 2012, 2.0 D4 177 KM, pięć cylindrów. Języki polski i angielski. Brak konta, serwera, reklam i zewnętrznych bibliotek. Aplikacja niezależna od producenta samochodu.
 
 **Status projektu** — kod aplikacji, widżetów i testów jest dostępny. Kompilację aplikacji i widżetów sprawdzono w Xcode na macOS, logikę także na Linuksie. Działanie na drodze, zgodność ECU, BLE, Wi-Fi i CarPlay wymagają prób na sprzęcie. Nie używaj jako jedynego przyrządu diagnostycznego.
+
+## Pulpity i wykresy na żywo w wersji 1.5
+
+W zakładce **Pulpit** wybierz **Jazda**, **Silnik**, **DPF** lub **Paliwo**. Przy aktualizacji z 1.4 układ **Jazda** zachowuje dotychczasowe kafelki. Przed jazdą użyj przycisku z suwakami, aby ustawić kolejność, dodać lub ukryć wskaźniki. Przywrócenie ustawień dotyczy tylko wybranego pulpitu. Przycisk ze strzałkami w prawym górnym rogu włącza duże wskazania dla pierwszych trzech kafelków. Widżet CarPlay ma osobną konfigurację.
+
+Dotknij kafelka na postoju, aby sprawdzić źródło, czas ostatniej aktualizacji i wykres z jednej lub pięciu minut. Przesunięcie palcem po wykresie wybiera najbliższą próbkę. Min i Max dotyczą widocznego okna w wybranych jednostkach. Linia przerywana oznacza ustawiony próg temperatury lub napięcia. Przekroczenia tych progów pojawiają się także na pulpitach z ukrytym kafelkiem. Włączenie powiadomień pozostaje osobną decyzją.
+
+Po utracie łączności wykres bieżący się zeruje. Zapisane wcześniej próbki jazdy pozostają w **Historii** zgodnie z ustawieniami retencji. Żaden pulpit nie rozszerza listy zapytań do sterownika. Dla niedostępnych parametrów zobaczysz kreskę.
 
 ## Test połączenia OBD w wersji 1.4
 

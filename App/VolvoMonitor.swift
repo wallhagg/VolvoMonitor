@@ -13,7 +13,7 @@ import UserNotifications
         }
         TabView {
           Tab(vm.l("dashboard"), systemImage: "gauge.with.dots.needle.67percent") {
-            Dashboard(vm: vm)
+            Dashboard(vm: vm).id(vm.demo)
           }
           Tab("DPF", systemImage: "aqi.medium") { DPFView(vm: vm).id(vm.demo) }
           Tab(vm.l("history"), systemImage: "chart.xyaxis.line") { HistoryView(vm: vm).id(vm.demo) }
@@ -161,8 +161,9 @@ struct SettingsView: View {
                 }))
           }
           Stepper(
-            vm.l("coolant") + " > \(Int(vm.p.coolant)) °C", value: $vm.p.coolant, in: 80...130)
-          Stepper(vm.l("oil") + " > \(Int(vm.p.oil)) °C", value: $vm.p.oil, in: 80...160)
+            vm.l("coolant") + " > " + vm.format(.coolant, vm.p.coolant), value: $vm.p.coolant,
+            in: 80...130)
+          Stepper(vm.l("oil") + " > " + vm.format(.oil, vm.p.oil), value: $vm.p.oil, in: 80...160)
           Stepper(
             vm.l("volts") + " < " + vm.format(.volts, vm.p.volts), value: $vm.p.volts, in: 9...15,
             step: 0.1)
@@ -234,12 +235,28 @@ struct SettingsView: View {
 struct Tiles: View {
   @ObservedObject var vm: Monitor
   let widget: Bool
+  @State private var confirmReset = false
   private var items: [Metric] {
-    get { widget ? vm.p.widget : vm.p.order }
-    nonmutating set { if widget { vm.p.widget = newValue } else { vm.p.order = newValue } }
+    get { widget ? vm.p.widget : vm.p.tiles }
+    nonmutating set { if widget { vm.p.widget = newValue } else { vm.p.tiles = newValue } }
   }
   var body: some View {
     List {
+      if !widget {
+        Section {
+          PagePicker(vm: vm)
+          Toggle(
+            vm.l("bigTiles"),
+            isOn: Binding(get: { vm.p.largeTiles == true }, set: { vm.p.largeTiles = $0 }))
+          Text(vm.l("layoutNote")).font(.footnote).foregroundStyle(.secondary)
+          Button(vm.l("restorePage")) { confirmReset = true }
+            .confirmationDialog(
+              vm.l("resetPageQuestion"), isPresented: $confirmReset, titleVisibility: .visible
+            ) {
+              Button(vm.l("restorePage"), role: .destructive) { vm.p.resetPage() }
+            }
+        }
+      }
       Section(vm.l("visible")) {
         ForEach(items) { m in Text(vm.l(m.rawValue)) }
           .onDelete { items.remove(atOffsets: $0) }
@@ -250,6 +267,6 @@ struct Tiles: View {
           Button(vm.l(m.rawValue)) { items.append(m) }.disabled(widget && items.count >= 3)
         }
       }
-    }.toolbar { EditButton() }
+    }.navigationTitle(widget ? "CarPlay · ★" : vm.l("tiles")).toolbar { EditButton() }
   }
 }

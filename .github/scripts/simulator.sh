@@ -53,7 +53,7 @@ for _ in range(110):
             assert all("vehicleReport" not in trip for trip in trips), last
             metrics = {k for sample in samples for k in sample["values"] if isinstance(k,str)}
             assert {"boostActual","boostTarget","boostDeviation","egt1","egt4","intervalMinutes"} <= metrics, metrics
-            print(f"::notice::iOS 26 simulator confirmed OBD check, demo and SwiftData: {last}")
+            print(f"::notice::iOS 26 simulator confirmed OBD check, live history, gap reset and SwiftData: {last}")
             sys.exit(0)
 raise SystemExit("Simulator error: " + last)
 PY

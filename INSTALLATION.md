@@ -3,7 +3,7 @@
 ## Pobieranie IPA z GitHub Actions
 
 1. Zaloguj się do GitHub i otwórz [Actions](https://github.com/wallhagg/VolvoMonitor/actions). Wybierz przebieg Volvo Monitor IPA dla właściwego commitu. Push do main lub gałęzi build/ipa uruchamia kompilację. Po umieszczeniu workflow na main dostępny jest też przycisk Run workflow.
-2. Sprawdź wynik kompilacji i testów. W sekcji Artifacts pobierz bezpośrednio VolvoMonitor-1.4-unsigned.ipa. Nie rozpakowuj tego pliku. Artefakt wygasa po 14 dniach. Porównaj SHA-256 pliku IPA z podsumowaniem przebiegu.
+2. Sprawdź wynik kompilacji i testów. W sekcji Artifacts pobierz bezpośrednio VolvoMonitor-1.5-unsigned.ipa. Nie rozpakowuj tego pliku. Artefakt wygasa po 14 dniach. Porównaj SHA-256 pliku IPA z podsumowaniem przebiegu.
 3. To aplikacja na fizyczny iPhone z iOS 26, przygotowana do lokalnego podpisania. W narzędziu podpisującym obsługującym rozszerzenia przypisz właściwe identyfikatory, App Group i profile zarówno aplikacji, jak i MonitorWidgets.appex. Zachowaj zgodność wartości SharedGroup w obu Info.plist z grupą w uprawnieniach. Podpisz najpierw rozszerzenie, następnie aplikację. Jeżeli własne ID lub obsługa grupy wymaga zmian, najprościej zbudować podpisaną wersję z kodu w Xcode według instrukcji poniżej. Samo pobranie nie pozwala na instalację.
 4. Nie przesyłaj certyfikatu, klucza ani hasła do repozytorium lub serwisów internetowych. Workflow nie potrzebuje danych podpisu.
 

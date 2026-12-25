@@ -70,6 +70,7 @@ import Network
   private var scanner: Transport?
   private var link: Transport?
   private var readings = [Metric: Reading]()
+  private(set) var trends = LiveHistory()
   private var lastFlag: Date?
   private var lastSaved = Date.distantPast
   private var alarms = Set<Alert>()
@@ -284,6 +285,7 @@ import Network
     resumeAfterGap = false
     lastFlag = nil
     readings = [:]
+    trends = LiveHistory()
     values = [:]
     alarms = []
     status = .unknown
@@ -307,6 +309,7 @@ import Network
     lastFlag = nil
     connected = false
     readings = [:]
+    trends = LiveHistory()
     values = [:]
     status = .unknown
     state = "stale"
@@ -336,6 +339,7 @@ import Network
         .first
       values[.since] = lastBurn?.distanceSince(at: current)
     }
+    trends.invalidateMissing(in: values)
     if let lastFlag, now.timeIntervalSince(lastFlag) > 15 {
       let end = trip?.last ?? lastFlag
       trip?.detect(nil, at: end, values: [:])
@@ -375,8 +379,10 @@ import Network
         resumeAfterGap = false
       }
       t.record(now, values)
+      if !values.isEmpty { values[.average] = t.average }
       trip = t
     }
+    trends.record(input: input, current: values, at: now)
     let old = status
     if isStatus || off {
       lastFlag = now
@@ -421,11 +427,25 @@ import Network
       let d = Demo(tick: tick)
       if d.lost {
         gap()
+        #if targetEnvironment(simulator)
+          if ProcessInfo.processInfo.arguments.contains("-MonitorDemoSmoke") {
+            precondition(trends.latest(.rpm) == nil && values.isEmpty && !connected)
+            precondition(
+              trends.points(.speed, window: .fiveMinutes, now: Date(), imperial: false).isEmpty)
+          }
+        #endif
         delivery.notify(.disconnected, p: p)
         try? await Task.sleep(for: .seconds(3))
         continue
       }
       ingest(d.values, flag: d.active, isStatus: true, off: d.interrupted || d.stopped)
+      #if targetEnvironment(simulator)
+        if tick == 45 && ProcessInfo.processInfo.arguments.contains("-MonitorDemoSmoke") {
+          let points = trends.points(.inlet, window: .fiveMinutes, now: Date(), imperial: false)
+          precondition(points.count > 1 && points.last?.value == values[.inlet])
+          precondition(trends.latest(.rpm) == last)
+        }
+      #endif
       if let scan = try? d.diagnosticScan(at: Date()) { keep(scan) }
       if d.interrupted { finish() }
       try? await Task.sleep(for: .seconds(1))

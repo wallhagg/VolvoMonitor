@@ -56,6 +56,9 @@ enum Metric: String, Codable, CaseIterable, Identifiable {
   }
   func display(_ value: Double?, imperial: Bool) -> String {
     guard let value, let (v, u) = converted(value, imperial: imperial) else { return "—" }
+    return formatted(v, unit: u)
+  }
+  func formatted(_ v: Double, unit u: String) -> String {
     let digits =
       [.rpm, .runtime, .speed].contains(self)
       ? 0

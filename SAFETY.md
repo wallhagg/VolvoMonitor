@@ -17,6 +17,8 @@ Przegląd kodu aplikacji, testy symulowanego adaptera i kontrola formatu odpowie
 
 9. Test 1.4 korzysta z istniejącego Channel i tej samej zamkniętej listy. Po inicjalizacji sprawdza wyłącznie 010C, 018B, 017A i 017C zgodnie z mapą ECU. Pomija DPF przy 0 rpm. Nie pobiera DTC, Freeze Frame, kalibracji ani VIN. Nie ponawia próby po błędzie. Tryb demonstracyjny używa wyłącznie odpowiedzi w pamięci. Sprawdzenie zakresu adresu dotyczy ręcznie wpisanego IPv4. Wybór usługi Bonjour wymaga rozpoznania własnego urządzenia przez użytkownika.
 
+10. Wersja 1.5 przetwarza już odebrane próbki. Wybór pulpitu, duże wskaźniki i wykresy nie wysyłają poleceń do adaptera. Zakresy graficzne prędkości i obrotów służą wyłącznie prezentacji. Alarmy na pulpicie wykorzystują progi użytkownika. Nie dodano progów serwisowych dla silnika ani DPF.
+
 ## Znalezione ryzyka i zmiany
 
 - Wcześniej wyłącznie kolejka uwzględniała bitmapy. Dodatkową blokadę wprowadzono w samym kanale. Transport przyjmuje wyłącznie pakiet utworzony przez kanał.

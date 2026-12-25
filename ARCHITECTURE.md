@@ -33,6 +33,12 @@ Wczytanie magazynu usuwa szczegółowe skany starsze niż okres retencji. Zachow
 
 Monitor rozdziela wyszukiwanie, test połączenia i monitorowanie. Test tworzy osobny Channel z Transport albo DemoCheckAdapter. Identyfikator próby chroni wynik przed spóźnionymi odpowiedziami po anulowaniu. Callback po konfiguracji ELM rozdziela etap adaptera i etap odczytu map PID. Model ConnectionCheck przechowuje tylko próbkę z bieżącego testu. Wartości i status flagi są wyłączone z CodingKeys. Test nie zapisuje próbek w SwiftData ani nie publikuje odczytów w widżetach. Raport możliwości zawiera tylko tryb, etap, wynik, ewentualny powód, liczbę obsługiwanych PID aplikacji i wyniki pól.
 
+## Pulpity i próbki bieżące
+
+Preferences zachowuje pole order z 1.4 dla pulpitu Jazda. Opcjonalne pola przechowują aktywną stronę, pozostałe układy i duży rozmiar. Widżet korzysta z osobnej listy. Zmiany pulpitu nie uruchamiają od nowa PollQueue ani sesji.
+
+LiveHistory przechowuje w pamięci do 1201 punktów na parametr. Przy dopisaniu próbki usuwa punkty starsze niż pięć minut w danej serii. Widok zawsze filtruje po czasie. Do serii odczytów ECU trafiają wyłącznie pola z bieżącej odpowiedzi. Przeliczenia doładowania, spalania i dystansu są próbkowane po aktualizacji danych wejściowych. Zaniki pól i odstępy powyżej 15 sekund rozdzielają linie. Zmiana jednostek przelicza widoczne próbki przed obliczeniem minimum i maksimum. Utrata łączności lub zakończenie sesji usuwa bufor. Próbki trwałe i raporty pozostają w dotychczasowym magazynie.
+
 ## Rozbudowa
 
 Nowe adaptery dodawaj jako GATT z osobnymi UUID usługi, zapisu i odbioru. Nowy silnik wymaga odrębnego zestawu udokumentowanych odczytów, identyfikacji ECU i testów odpowiedzi. Nie rozszerzaj otwarcie zakresu usług. Nie przyjmuj ciągów poleceń z konfiguracji. Przed zmianą typów Codable zapewnij migrację i test odczytu starszych archiwów.

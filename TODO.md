@@ -20,6 +20,8 @@ Każdy etap dotyczy implementacji w repozytorium. Walidacja iOS i auta jest osob
 
 - [x] 14. Test połączenia OBD, walidacja konfiguracji, wyniki pól DPF i ograniczony eksport JSON.
 
+- [x] 15. Cztery pulpity, duże wskazania, indywidualne wykresy bieżące, zachowanie konfiguracji 1.4.
+
 ## Otwarte punkty
 - [ ] Sprawdzić interaktywne działanie alertów, widżetów, SwiftData na dysku i ActivityKit na iPhonie.
 - [ ] Sprawdzić podpis obu celów, profile i instalację na iPhonie. Weryfikacja CarPlay i bieżących wytycznych Apple pozostaje otwarta.

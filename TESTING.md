@@ -2,7 +2,7 @@
 
 ## Automatyczne
 
-W katalogu głównym uruchom `swift test`. Na Linuksie sprawdzono 52 metody XCTest w Swift 6.2. Testy obejmują niezależną listę dozwolonych poleceń, składanie promptu, ISO-TP, długości, odpowiedzi negatywne, przeliczenia, DTC, bitmapy i kolejkę, inicjalizację symulowanego ELM, limit tempa, odłączenie, świeżość, demo, DPF, przerwy, archiwum oraz stan widżetów i aktywności. Test archiwum sprawdza serializację. Pięć dodatkowych testów StoreTests na macOS używa SwiftData w pamięci. Sprawdzają retencję raportów i próbek, odzyskiwanie, izolację magazynów oraz eksport z osobnego kontekstu. Na Linuksie są wyłączone. Test stanu nie uruchamia WidgetKit. GitHub Actions wymaga wypchnięcia gałęzi i działającego runnera macos-26-intel. Sprawdź wynik kroku xcodebuild przed podpisywaniem.
+W katalogu głównym uruchom `swift test`. Na Linuksie sprawdzono 60 metod XCTest w Swift 6.2. Testy obejmują niezależną listę dozwolonych poleceń, składanie promptu, ISO-TP, długości, odpowiedzi negatywne, przeliczenia, DTC, bitmapy i kolejkę, inicjalizację symulowanego ELM, limit tempa, odłączenie, świeżość, demo, DPF, przerwy, archiwum oraz stan widżetów i aktywności. Test archiwum sprawdza serializację. Pięć dodatkowych testów StoreTests na macOS używa SwiftData w pamięci. Sprawdzają retencję raportów i próbek, odzyskiwanie, izolację magazynów oraz eksport z osobnego kontekstu. Na Linuksie są wyłączone. Test stanu nie uruchamia WidgetKit. GitHub Actions wymaga wypchnięcia gałęzi i działającego runnera macos-26-intel. Sprawdź wynik kroku xcodebuild przed podpisywaniem.
 
 W wersji 1.1 sprawdź obsługę pojedynczych pól 0170, 0178 i 018B, brak danych, zero, format i dostępność CALID, odczyt sesji bez raportu oraz JSON raportu. Na emulatorze porównaj zarejestrowane bajty z raportem i potwierdź brak 0900 przed wybraniem przycisku. Przy zerowej masce 0900 nie powinno być 0904. Porównaj stan archiwalny po odłączeniu z pustym pulpitem.
 
@@ -12,6 +12,8 @@ W wersji 1.3 sprawdź kolejność zapytań, zatrzymanie odczytów ramki przy bra
 
 W wersji 1.4 testy sprawdzają ustawienia, kolejność i zakres poleceń, anulowanie, brak bitu RPM, zerowe RPM, odpowiedź z błędnego adresu, brak poszczególnych pól i zakres danych eksportowanych do JSON. W trybie DEMO na symulatorze przed uruchomieniem jazdy następuje anulowanie próby, ponowny test i kontrola wyniku z brakującą temperaturą za filtrem. Aplikacja weryfikuje brak zapisanej jazdy i danych na pulpicie po teście.
 
+W wersji 1.5 testy obejmują migrację ustawień 1.4, osobne układy, przywracanie domyślnych kafelków, tryb dużych wskazań, granice alarmów, źródła próbek, okna czasowe, limit pamięci, luki i konwersję jednostek. W teście symulatora sprawdzany jest wykres temperatury przed DPF, czas RPM i wyczyszczenie serii po zerwaniu połączenia w demo.
+
 ## GitHub Actions
 
 W zadaniu iPhone · Release sprawdź komunikaty o ukończeniu kompilacji, platformie iOS, architekturze ARM64, sumie SHA-256 IPA i wyniku XCTest. Skrypt pakujący analizuje nagłówki Mach-O aplikacji i widżetu już wewnątrz IPA, poprawność ZIP, uprawnienia plików i identyfikatory pakietów. Plik wymaga podpisania.
@@ -20,6 +22,7 @@ Drugie zadanie uruchamia aplikację na czystym symulatorze iPhone’a z iOS 26. 
 
 ## Xcode i symulator — testy ręczne
 
+- Na postoju przełączaj cztery pulpity. Ustaw inną kolejność na każdym, ukryj wszystkie kafelki jednego i przywróć układ. Sprawdź pierwsze trzy pozycje w trybie dużych wskazań. Otwórz wykres, wybierz obydwa okresy i przesuń kursor. Porównaj °F i °C. Próbne obniżenie progu temperatury w demo powinno wyświetlić ostrzeżenie także przy ukrytym kafelku. Przywróć właściwy próg przed połączeniem z autem.
 - Uruchom demo w obu językach, ciemnym i jasnym wyglądzie oraz zwiększonym rozmiarze tekstu. Ukryj RPM, przestaw kafelki, zmień jednostki i uruchom ponownie. Zweryfikuj zachowanie wyborów.
 - Przed startem włącz próbne alerty. Porównaj znaczniki czasu z przebiegiem demo w README. Oczekuj jednej zakończonej i jednej prawdopodobnie przerwanej regeneracji. Sprawdź P0401, trzysekundową utratę i brak liczb na pulpicie podczas przerwy.
 - Po demo w DPF wybierz bieżący tydzień. Oczekuj jednego zakończenia i jednego prawdopodobnego przerwania. Otwórz cykl, porównaj obie temperatury, sprawdź odczyt kursora, jednostki i eksport CSV/JSON wyłącznie dla przerwania. Wybierz starszy okres i sprawdź pustą listę. Po otwarciu historii 1.1 oczekuj informacji o niepotwierdzonym początku.
