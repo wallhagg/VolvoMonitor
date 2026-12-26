@@ -1,8 +1,14 @@
-# Volvo Monitor 1.7.2
+# Volvo Monitor 1.7.3
 
 Natywny projekt SwiftUI dla iPhone’a z iOS 26. Profil docelowy to Volvo V40 II, 2012, 2.0 D4 177 KM, pięć cylindrów. Języki polski i angielski. Brak konta, serwera, reklam i zewnętrznych bibliotek. Aplikacja niezależna od producenta samochodu.
 
 **Status projektu** — kod aplikacji, widżetów i testów jest dostępny. Kompilację aplikacji i widżetów sprawdzono w Xcode na macOS, logikę także na Linuksie. Działanie na drodze, zgodność ECU, BLE, Wi-Fi i CarPlay wymagają prób na sprzęcie. Nie używaj jako jedynego przyrządu diagnostycznego.
+
+## Błąd podczas pracy wskaźników w wersji 1.7.3
+
+Po rozpoczęciu sesji z dodatnimi obrotami aplikacja zachowuje ostatni błąd przerywający monitorowanie lub powodujący pominięcie parametru o niewłaściwej długości. Na postoju wybierz **Diagnostyka → Ostatni błąd monitorowania → Udostępnij błąd JSON**. Sprawdź datę zdarzenia na ekranie. Po ponownym połączeniu wpis pozostaje dostępny do czasu wygaśnięcia raportu sesji. Wcześniejsze wpisy znajdziesz w raportach poszczególnych sesji w Historii.
+
+Mały plik `VolvoMonitor-OBD-error.json` pomija datę, pomiary, odpowiedzi ECU i identyfikatory urządzeń. Podane polecenie to ostatnie zapytanie odnotowane przez transport. Samo jego wystąpienie nie wskazuje przyczyny usterki. Alarmy progowe i kody DTC mają osobne wpisy w dzienniku zdarzeń. Jeżeli ostrzeżenie pojawia się w samochodzie, przerwij monitorowanie i postępuj zgodnie z instrukcją pojazdu.
 
 ## IOS-Vlink w wersji 1.7.2
 

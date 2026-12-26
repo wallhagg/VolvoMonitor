@@ -1,5 +1,10 @@
 # Zmiany
 
+## 1.7.3 (11)
+
+- Podczas monitorowania pełna odpowiedź na właściwy opcjonalny PID z niewłaściwą długością danych wyłącza tylko ten parametr do końca połączenia. Odczyt obrotów nadal jest wymagany.
+- Zapis ostatniego błędu monitorowania w raporcie sesji. Dostęp w Diagnostyce po ponownym połączeniu i osobny eksport JSON bez pomiarów.
+
 ## 1.7.2 (10)
 
 - Dodano dwa profile BLE spotykane w urządzeniach IOS-Vlink. Dostępne w trybie automatycznym i ręcznym. Zachowano indeksy starszych profili.

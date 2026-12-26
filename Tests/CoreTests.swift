@@ -494,3 +494,80 @@ extension CoreTests {
     XCTAssertEqual(adapter.sent, Request.setup.map(\.text) + ["0100", "0900"])
   }
 }
+
+extension CoreTests {
+  @MainActor func testChangingRPMWithInvalidOptionalReading() async throws {
+    let adapter = ScriptAdapter(
+      ["ELM327 v1.5"] + Array(repeating: "OK", count: 7) + [
+        "7E8 06 41 00 10 18 00 00", "7E8 04 41 0C 0C 80",
+        "7E8 04 41 04 FF 00", "7E8 04 41 0C 27 10", "7E8 03 41 0D 00",
+      ])
+    let channel = Channel(adapter)
+    let supported = try await channel.initialize()
+    XCTAssertEqual(supported, [4, 12, 13])
+    guard case .sample(_, let idle, _) = try await channel.readSensor(12) else {
+      return XCTFail("Missing idle RPM")
+    }
+    XCTAssertEqual(idle[.rpm], 800)
+    guard case .unavailable(false) = try await channel.readSensor(4) else {
+      return XCTFail("Wrong length must not become a measurement")
+    }
+    do {
+      _ = try await channel.send(Request.pid(4))
+      XCTFail("Skipped PID still allowed")
+    } catch LinkError.denied {}
+    guard case .sample(_, let higher, _) = try await channel.readSensor(12),
+      case .sample(_, let speed, _) = try await channel.readSensor(13)
+    else { return XCTFail("Other gauges should keep updating") }
+    XCTAssertEqual(higher[.rpm], 2500)
+    XCTAssertEqual(speed[.speed], 0)
+    XCTAssertEqual(adapter.sent.suffix(4), ["010C", "0104", "010C", "010D"])
+  }
+
+  @MainActor func testLiveReadRejectsWrongECUAndInvalidRPM() async throws {
+    for (pid, raw) in [(13, "7E9 03 41 0D 00"), (12, "7E8 03 41 0C 00"), (12, "NO DATA")] {
+      let adapter = ScriptAdapter(
+        ["ELM327 v1.5"] + Array(repeating: "OK", count: 7) + [
+          "7E8 06 41 00 00 18 00 00", raw,
+        ])
+      let channel = Channel(adapter)
+      try await channel.initialize()
+      do {
+        _ = try await channel.readSensor(pid)
+        XCTFail("Expected failure for \(raw)")
+      } catch let error as LinkError {
+        XCTAssertEqual(error, raw == "NO DATA" ? .unsupported : .malformed)
+      }
+      do {
+        _ = try await channel.readSensor(13)
+        XCTFail("Invalid session reused")
+      } catch LinkError.denied {}
+      XCTAssertEqual(adapter.sent.count, 10)
+    }
+  }
+
+  func testMonitoringIssueSurvivesReconnectAndExportsNoTelemetry() throws {
+    let now = Date()
+    var trip = Trip(start: now, demo: false)
+    trip.vehicleReport = VehicleReport(started: now, transport: .ble, supported: [12])
+    trip.vehicleReport?.calibrationIDs = ["PRIVATE"]
+    trip.vehicleReport?.record(12, bytes: [39, 16], fields: [.rpm: 2500], flag: nil, at: now)
+    var link = LinkDetail()
+    link.service = GATT.vgate.service
+    link.step = .adapterReply
+    trip.vehicleReport?.lastIssue = MonitoringIssue(
+      mode: .ble, effect: .monitoringInterrupted, link: link, reason: "checkTimeout", at: now)
+    let newTrip = Trip(start: now.addingTimeInterval(10), demo: false)
+    let saved = try JSONEncoder().encode([newTrip, trip])
+    let history = try JSONDecoder().decode([Trip].self, from: saved)
+    let issue = try XCTUnwrap(history.lazy.compactMap { $0.vehicleReport?.lastIssue }.first)
+    let json = try XCTUnwrap(
+      JSONSerialization.jsonObject(with: issue.export()) as? [String: String])
+    XCTAssertEqual(
+      json,
+      [
+        "mode": "ble", "effect": "monitoringInterrupted", "step": "adapterReply",
+        "service": "18F0", "reason": "checkTimeout",
+      ])
+  }
+}

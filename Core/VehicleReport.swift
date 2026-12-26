@@ -1,5 +1,33 @@
 import Foundation
 
+/// Keep the date in local history, outside the small shareable error report.
+struct MonitoringIssue: Codable {
+  enum Effect: String, Codable { case sensorSkipped, monitoringInterrupted }
+  struct Details: Codable {
+    let mode: Mode
+    let effect: Effect
+    let step: String
+    let command: String?
+    let service: String?
+    let reason: String
+  }
+  let time: Date
+  let details: Details
+
+  init(mode: Mode, effect: Effect, link: LinkDetail?, reason: String, at time: Date) {
+    self.time = time
+    details = Details(
+      mode: mode, effect: effect, step: link?.step.rawValue ?? "checkLink",
+      command: link?.command, service: link?.service, reason: reason)
+  }
+
+  func export() throws -> Data {
+    let encoder = JSONEncoder()
+    encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
+    return try encoder.encode(details)
+  }
+}
+
 /// A snapshot of standard reads already performed. No command text is accepted as input.
 struct VehicleReport: Codable {
   enum Outcome: String, Codable {
@@ -21,6 +49,7 @@ struct VehicleReport: Codable {
   let started: Date
   let transport: Mode
   let advertised: [Int]
+  var lastIssue: MonitoringIssue?
   var calibrationIDs: [String] = []
   enum CalibrationState: String, Codable {
     case notRequested, notAdvertised, noDataPID, invalidPID, read

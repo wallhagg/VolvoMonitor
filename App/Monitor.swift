@@ -47,6 +47,7 @@ import Network
   }
   @Published private(set) var check: ConnectionCheck?
   @Published private(set) var lastLinkFailure: ConnectionCheck?
+  @Published private(set) var lastMonitoringIssue: MonitoringIssue?
   @Published private(set) var activeService: String?
   @Published private(set) var discovering = false
   @Published private(set) var discoveryMessage: String?
@@ -97,10 +98,12 @@ import Network
   }
   private func load() {
     history = []
+    lastMonitoringIssue = nil
     store = nil
     do {
       let storage = try Store(demo: demo)
       history = try storage.load(days: p.days)
+      lastMonitoringIssue = history.lazy.compactMap { $0.vehicleReport?.lastIssue }.first
       known = Set(history.flatMap(\.faults).map(\.id))
       store = storage
     } catch { problem = true }
@@ -306,6 +309,13 @@ import Network
     do { try store?.save(t, sample: sample) } catch { problem = true }
     if sample != nil { lastSaved = Date() }
   }
+  private func noteIssue(_ effect: MonitoringIssue.Effect, reason: String) {
+    guard trip?.vehicleReport != nil else { return }
+    let issue = MonitoringIssue(
+      mode: p.mode, effect: effect, link: link?.detail, reason: reason, at: Date())
+    trip?.vehicleReport?.lastIssue = issue
+    lastMonitoringIssue = issue
+  }
   private func gap() {
     if connected { delivery.notify(.disconnected, p: p) }
     if var t = trip {
@@ -482,6 +492,7 @@ import Network
         var failure = ConnectionCheck(mode: p.mode)
         failure.fail(error, link: transport.detail)
         lastLinkFailure = failure
+        if let reason = failure.reason { noteIssue(.monitoringInterrupted, reason: reason) }
         if connected { delay = 2 }
         if lastInput != nil { gap() }
         finish()
@@ -562,33 +573,33 @@ import Network
         try await Task.sleep(for: .milliseconds(160))
         continue
       }
-      let r = try Request.pid(id)
-      let raw = try await channel.send(r)
+      let reading: Channel.LiveRead
+      do {
+        reading = try await channel.readSensor(id)
+      } catch {
+        try Task.checkCancellation()
+        if let error = error as? LinkError, error == .malformed || error == .unsupported {
+          trip?.vehicleReport?.failed(id, noData: error == .unsupported, at: Date())
+        }
+        throw error
+      }
       try Task.checkCancellation()
-      // Do not retain fields whose support bits disappeared in a newer response.
-      if raw == "NO DATA" {
-        trip?.vehicleReport?.failed(id, noData: true, at: Date())
-        if id == 12 { throw LinkError.unsupported }
+      switch reading {
+      case .unavailable(let noData):
+        trip?.vehicleReport?.failed(id, noData: noData, at: Date())
+        if !noData { noteIssue(.sensorSkipped, reason: "invalidPID") }
         for metric in OBD.metrics[id] ?? [] { readings[metric] = nil }
         if id == 139 { ingest([:], isStatus: true) } else { refresh(Date()) }
         reported.remove(id)
         queue.ids.removeAll { $0 == id }
-        continue
+        save()
+      case .sample(let bytes, let v, let flag):
+        // Do not retain fields whose support bits disappeared in a newer response.
+        for metric in OBD.metrics[id] ?? [] where v[metric] == nil { readings[metric] = nil }
+        if let rpm = v[.rpm] { queue.observe(rpm: rpm) }
+        ingest(v, flag: flag, isStatus: id == 139, off: queue.stopped, pid: id, bytes: bytes)
+        if queue.stopped { return }
       }
-      let bytes: [UInt8]
-      let v: Values
-      let flag: Bool?
-      do {
-        bytes = try OBD.payload(raw, for: r)
-        (v, flag) = try OBD.decode(id, bytes)
-      } catch {
-        trip?.vehicleReport?.failed(id, noData: false, at: Date())
-        throw error
-      }
-      for metric in OBD.metrics[id] ?? [] where v[metric] == nil { readings[metric] = nil }
-      if let rpm = v[.rpm] { queue.observe(rpm: rpm) }
-      ingest(v, flag: flag, isStatus: id == 139, off: queue.stopped, pid: id, bytes: bytes)
-      if queue.stopped { return }
     }
   }
 }

@@ -2,6 +2,44 @@ import CoreTransferable
 import SwiftUI
 import UniformTypeIdentifiers
 
+private struct IssueFile: Transferable {
+  let issue: MonitoringIssue
+  static var transferRepresentation: some TransferRepresentation {
+    DataRepresentation(exportedContentType: .json) { (file: IssueFile) in
+      try file.issue.export()
+    }.suggestedFileName("VolvoMonitor-OBD-error.json")
+  }
+}
+
+struct MonitoringIssueSection: View {
+  let vm: Monitor
+  let issue: MonitoringIssue
+  var body: some View {
+    let detail = issue.details
+    Section(vm.l("lastMonitoringIssue")) {
+      VStack(alignment: .leading, spacing: 6) {
+        Text(issue.time.formatted(date: .abbreviated, time: .standard))
+          .font(.caption).foregroundStyle(.secondary)
+        Text(vm.l(detail.effect.rawValue)).bold()
+        Text(vm.l(detail.reason))
+        Text(vm.l(detail.step)).font(.footnote)
+        if let command = detail.command {
+          Text(vm.l("lastRequest") + " · " + command).font(.subheadline.monospaced())
+        }
+        if let service = detail.service {
+          Text(GATT.title(service)).font(.caption.monospaced())
+        }
+      }
+      ShareLink(
+        item: IssueFile(issue: issue), preview: SharePreview("Volvo Monitor · OBD-II")
+      ) {
+        Label(vm.l("shareIssue"), systemImage: "square.and.arrow.up")
+      }
+      Text(vm.l("issuePrivacy")).font(.caption).foregroundStyle(.secondary)
+    }
+  }
+}
+
 private struct ReportFile: Transferable {
   let snapshot: VehicleReport
   static var transferRepresentation: some TransferRepresentation {
@@ -26,6 +64,7 @@ struct VehicleReportView: View {
         Text(vm.l("blocked")).font(.footnote)
       }
       if let report {
+        if let issue = report.lastIssue { MonitoringIssueSection(vm: vm, issue: issue) }
         Section(vm.l("sessionReport")) {
           Text(
             report.started.formatted() + " · " + report.transport.rawValue.uppercased() + " · "

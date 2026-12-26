@@ -331,3 +331,8 @@
 "ambiguousGATT" = "Adapter udostępnia kilka kopii tej samej usługi. Nie można jednoznacznie wybrać kanału.";
 "missingGATTChannels" = "Znaleziono usługę BLE, ale nie udało się potwierdzić kanału zapisu i odbioru dla wybranego profilu.";
 "gattSubscriptionFailed" = "Nie udało się włączyć odbioru danych BLE. Zamknij inne aplikacje OBD i ponów test.";
+"lastMonitoringIssue" = "Ostatni błąd monitorowania";
+"monitoringInterrupted" = "Przerwano odczyty";
+"sensorSkipped" = "Pominięto parametr do końca połączenia";
+"shareIssue" = "Udostępnij błąd JSON";
+"issuePrivacy" = "Plik zawiera rodzaj połączenia, etap, przyczynę i skutek błędu oraz dostępne informacje o poleceniu i profilu GATT. Pomija pomiary, datę, odpowiedź ECU i identyfikatory urządzeń.";

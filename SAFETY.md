@@ -27,6 +27,8 @@ Przegląd kodu aplikacji, testy symulowanego adaptera i kontrola formatu odpowie
 
 14. Wersja 1.7.2 rozszerza listę profili transportu BLE o dwa zestawy stałych UUID opisane w OBD_PROTOCOL.md. Wykrywanie typów usług dotyczy tylko wybranego urządzenia. Dopasowanie po samej nazwie, dowolnym kanale zapisu lub fragmencie identyfikatora jest niedozwolone. Nie ma prób wysyłania danych do nieznanych usług. Zachowano listę zapytań, weryfikację ELM327, bitmapy i filtr adresu ECU. Eksport testu zawiera wyłącznie znane typy usług oraz licznik innych usług, bez identyfikatora urządzenia.
 
+15. W 1.7.3 przy odczycie czujników na żywo sprawdzenie nagłówka 7E8, PCI, sekwencji, trybu i PID poprzedza dekodowanie danych. Jeśli dopiero dekoder odrzuci długość danych opcjonalnego PID, kanał odbiera uprawnienie do tego odczytu i kolejka pomija go do końca połączenia. Wartości są usuwane. Błąd ramkowania, obcy nadawca, obcy PID lub błąd RPM unieważniają kanał. Lista poleceń, tempo zapytań i test połączenia pozostają bez zmian. Zapisany błąd służy wyłącznie do wyświetlenia i eksportu.
+
 ## Znalezione ryzyka i zmiany
 
 - Wcześniej wyłącznie kolejka uwzględniała bitmapy. Dodatkową blokadę wprowadzono w samym kanale. Transport przyjmuje wyłącznie pakiet utworzony przez kanał.

@@ -331,3 +331,8 @@
 "ambiguousGATT" = "The adapter exposes multiple instances of the same service. The app cannot safely select a channel.";
 "missingGATTChannels" = "A BLE service was found, but the required write and receive channels could not be verified.";
 "gattSubscriptionFailed" = "BLE notifications could not be enabled. Close other OBD apps and try again.";
+"lastMonitoringIssue" = "Last monitoring error";
+"monitoringInterrupted" = "Readings interrupted";
+"sensorSkipped" = "Parameter skipped for the rest of the connection";
+"shareIssue" = "Share error as JSON";
+"issuePrivacy" = "Includes connection type, step, cause and effect, plus the command and GATT profile when available. Omits measurements, date, ECU response and device identifiers.";

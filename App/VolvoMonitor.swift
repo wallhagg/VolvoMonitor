@@ -40,6 +40,9 @@ struct Diagnostics: View {
   var body: some View {
     NavigationStack {
       List {
+        if let issue = vm.lastMonitoringIssue {
+          MonitoringIssueSection(vm: vm, issue: issue)
+        }
         Section {
           NavigationLink {
             VehicleReportView(vm: vm)

@@ -93,6 +93,33 @@ struct Transmission {
     return raw
   }
 
+  enum LiveRead {
+    case sample([UInt8], Values, Bool?)
+    case unavailable(noData: Bool)
+  }
+
+  func readSensor(_ id: Int) async throws -> LiveRead {
+    guard Request.sensors.contains(id) else { throw LinkError.denied }
+    let request = try Request.pid(id)
+    let raw = try await send(request)
+    if raw == "NO DATA", id != 12 { return .unavailable(noData: true) }
+    // Only isolate a sensor after a complete, unambiguous positive response.
+    // Transport, responder, framing, mode and PID errors always end the session.
+    do {
+      let bytes = try OBD.payload(raw, for: request)
+      do {
+        let (values, flag) = try OBD.decode(id, bytes)
+        return .sample(bytes, values, flag)
+      } catch LinkError.malformed where id != 12 {
+        permitted.remove(request.text)
+        return .unavailable(noData: false)
+      }
+    } catch {
+      permitted.removeAll()
+      throw error
+    }
+  }
+
   // Only from a user action, once per initialized connection. Mode 09 has its own bitmap.
   func calibration() async throws -> [String] {
     guard !busy, !permitted.isEmpty, !requestedCalibration else { throw LinkError.denied }
